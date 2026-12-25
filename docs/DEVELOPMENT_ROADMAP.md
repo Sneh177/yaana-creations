@@ -6,7 +6,7 @@
 | 1 / 1.1 | Reverse engineering & research (incl. REA) | Done (approved, committed) |
 | 2 | Product requirements (simplified 20-feature MVP) | Done (approved, committed) |
 | 3 | Technical architecture & database design | Done (approved, committed) |
-| 4 | UI/UX design (design direction discussed with owner first) | — |
+| 4 | UI/UX design (design direction discussed with owner first) | Done (approved: B + Seal, committed) |
 | 5 | Foundation: Next.js, DB, auth, layout, settings, users | — |
 | 6 | Products, barcodes & labels, stock, customers, suppliers | — |
 | 7 | POS billing, GST/non-GST invoices, printing, PDF, WhatsApp, returns | — |

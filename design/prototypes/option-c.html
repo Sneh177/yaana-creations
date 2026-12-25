@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yaana Creations — Direction C · Modern Neutral</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css">
+<style>
+  /* Direction C — Modern Neutral: top navigation (no sidebar), neutral greys, compact density,
+     POS with a till-style checkout bar along the bottom, mobile bottom tab bar. */
+  :root { --font-ui: 'Geist', 'Segoe UI', system-ui, sans-serif; --bg: #F6F6F5; --line: #E6E5E2; --surface-2: #F3F3F1; --header-h: 56px; }
+  body { background: var(--bg); }
+  body[data-screen="login"] .shell, body[data-screen="brand"] .shell { display: none; }
+  .shell { display: flex; flex-direction: column; height: calc(100vh - var(--proto-h)); }
+
+  .top { height: var(--header-h); display: flex; align-items: center; gap: 6px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
+  .top .logo { display: flex; margin-right: 14px; }
+  .tabs { display: flex; gap: 2px; align-items: stretch; height: 100%; flex: 1; min-width: 0; }
+  .tabs a { display: flex; align-items: center; gap: 6px; padding: 0 10px; color: #55555C; text-decoration: none; font-weight: 500; font-size: 13.5px; position: relative; white-space: nowrap; }
+  .tabs a:hover { color: var(--ink); }
+  .tabs a.active { color: var(--ink); font-weight: 600; }
+  .tabs a.active::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; background: var(--brand-500); border-radius: 2px 2px 0 0; }
+  .tabs .more { display: none; }
+  .top .right { display: flex; gap: 6px; align-items: center; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 12px; border: 0; cursor: pointer; }
+  .subbar { display: flex; align-items: center; gap: 10px; padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
+  .subbar h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+  .subbar .sp { flex: 1; }
+  .page { flex: 1; overflow: auto; padding: 16px 20px; min-height: 0; }
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+  .box-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .box-h h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .box-b { padding: 12px 14px; }
+  .table td { padding: 7px 12px; } .table th { padding: 7px 12px; }
+  .btn { height: 34px; } .btn-sm { height: 28px; }
+  .bottom-tabs { display: none; }
+
+  /* Dashboard C: plain-language summary + dense metrics table + chart */
+  .summary-line { font-size: 18px; line-height: 1.5; margin: 0 0 14px; max-width: 900px; letter-spacing: -.01em; }
+  .summary-line b { font-weight: 650; }
+  .summary-line .hl { color: var(--brand-700); font-weight: 650; }
+  .cgrid { display: grid; grid-template-columns: 360px 1fr; gap: 14px; margin-bottom: 14px; align-items: start; }
+  .metrics td:first-child { color: var(--ink-2); }
+  .metrics td.num { font-weight: 600; font-size: 15px; }
+  .metrics tr.em td { background: var(--brand-50); }
+  .metrics tr.em td:first-child { color: var(--brand-700); font-weight: 600; box-shadow: inset 3px 0 0 var(--brand-500); }
+  .metrics tr.sec td { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); background: var(--surface-2); padding-top: 6px; padding-bottom: 6px; }
+  .cgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* POS C: full width; lines centre, details right, checkout bar bottom */
+  body[data-screen="pos"] .subbar { display: none; }
+  body[data-screen="pos"] .page { padding: 0; overflow: hidden; }
+  .pos { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .pos-head { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .pos-head .pos-search-wrap { flex: 1; max-width: 760px; }
+  .pos-head .pos-search { height: 44px; }
+  .pos-head .sp { flex: 1; }
+  .pos-body { display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
+  [data-pos="notice"] { margin: 8px 16px 0; }
+  [data-pos="lines"] { flex: 1; min-height: 0; }
+  .pl { grid-template-columns: 28px minmax(160px, 1fr) 112px 88px 80px 100px 34px; padding: 4px 16px; }
+  .pl[data-i] { min-height: 46px; }
+  .pos-side { border-left: 1px solid var(--line); background: var(--surface-2); padding: 12px; display: grid; gap: 10px; align-content: start; overflow: auto; }
+  .pos-side [data-pos="gst"] { width: 100%; } .pos-side [data-pos="gst"] .seg { flex: 1; justify-content: center; }
+  .pos-side .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .pos-side .lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); margin-bottom: 4px; }
+  .checkout { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0,0,0,.03); }
+  .checkout [data-pos="payable"] { display: grid; padding-right: 20px; border-right: 1px solid var(--line); min-width: 200px; }
+  .checkout [data-pos="payable"] .pay-amt { font-size: 34px; }
+  .checkout [data-pos="pay"] { display: grid; grid-template-columns: 330px minmax(0, 1fr) auto; grid-template-areas: "modes cash actions" "split err actions"; gap: 4px 16px; align-items: center; }
+  .checkout .modes { grid-area: modes; }
+  .checkout .cash, .checkout .pay-hint, .checkout .split { grid-area: cash; }
+  .checkout .cash { grid-template-columns: 150px 1fr auto; align-items: end; gap: 8px; }
+  .checkout .cash .field > span { font-size: 11px; }
+  .checkout .cash .input { height: 38px; }
+  .checkout .change { align-self: center; white-space: nowrap; }
+  .checkout .split-link { grid-area: split; }
+  .checkout .pay-err { grid-area: err; padding: 4px 8px; }
+  .checkout .pay-actions { grid-area: actions; grid-template-columns: auto 220px; }
+  .checkout .split { grid-template-columns: 1fr 1fr auto; align-items: center; }
+  .checkout .pay-done { grid-template-columns: auto auto auto; align-items: center; grid-column: 1 / -1; }
+  .checkout .pay-done .demo-note { display: none; }
+  .checkout:has(.pay-done) [data-pos="pay"] { display: block; }
+  .checkout .pd-new { width: 220px; }
+
+  /* Products C */
+  .pbar { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .pbar .input-group { width: 320px; }
+  .pbar .select { width: 170px; }
+  [data-p="chips"] { display: flex; gap: 6px; }
+  .pfoot { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-top: 1px solid var(--line); }
+  .pfoot [data-p="pager"] { display: flex; gap: 6px; align-items: center; }
+  .bulk { display: flex; gap: 8px; align-items: center; padding: 6px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+  .ptable-wrap { overflow: auto; }
+
+  /* Login C: quiet white page */
+  .login { min-height: calc(100vh - var(--proto-h)); display: grid; grid-template-rows: auto 1fr auto; background: var(--surface); }
+  .login header { padding: 20px 28px; }
+  .login main { display: grid; place-items: center; padding: 20px; }
+  .login form { width: min(380px, 100%); display: grid; gap: 14px; }
+  .login h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -.02em; }
+  .login footer { padding: 16px 28px; display: flex; justify-content: space-between; color: var(--ink-2); font-size: 12px; border-top: 1px solid var(--line); }
+  .pw { position: relative; } .pw .input { padding-right: 40px; } .pw button { position: absolute; right: 2px; top: 2px; }
+
+  .brand-page { max-width: 1100px; margin: 0 auto; padding: 32px 24px 80px; }
+  .brand-page h1 { margin: 0 0 4px; font-size: 24px; }
+
+  @media (max-width: 1320px) { .tabs .opt { display: none; } .tabs .more { display: flex; } .checkout [data-pos="pay"] { grid-template-columns: 290px minmax(0,1fr) auto; } .checkout .cash { grid-template-columns: 130px 1fr; } .checkout .change { display: none; } }
+  @media (max-width: 1100px) { .cgrid, .cgrid2 { grid-template-columns: 1fr; } .pos { grid-template-columns: 1fr; } .pos-side { border-left: 0; border-top: 1px solid var(--line); grid-template-columns: 1fr 1fr; } .pos-side .card { grid-column: 1 / -1; } .checkout { grid-template-columns: 1fr; } .checkout [data-pos="payable"] { border-right: 0; } .checkout [data-pos="pay"] { grid-template-columns: 1fr; grid-template-areas: "modes" "cash" "split" "err" "actions"; } .checkout .pay-actions { grid-template-columns: auto 1fr; } }
+  @media (max-width: 860px) {
+    .tabs, .top .right .btn-primary { display: none; }
+    .top { justify-content: space-between; }
+    .bottom-tabs { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; height: 60px; background: var(--surface); border-top: 1px solid var(--line); z-index: 70; }
+    .bottom-tabs a { display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 11px; color: var(--ink-2); text-decoration: none; font-weight: 500; }
+    .bottom-tabs a.active { color: var(--brand-700); font-weight: 600; } .bottom-tabs a.active .i { color: var(--brand-500); }
+    .shell { padding-bottom: 60px; }
+    .pos { height: auto; display: flex; flex-direction: column; } body[data-screen="pos"] .page { overflow: auto; }
+    .checkout { position: sticky; bottom: 0; }
+    .pl { grid-template-columns: minmax(0, 1fr) 104px 84px 32px; }
+    .pl .pl-n, .pl .pl-rate, .pl .pl-disc { display: none; }
+    .pl-head span:nth-child(1), .pl-head span:nth-child(4), .pl-head span:nth-child(5) { display: none; }
+    .pbar .input-group { width: 100%; }
+    .pos-side { grid-template-columns: 1fr; } .pos-head .btn-ghost { display: none; }
+    .ptable-wrap .table th:nth-child(3), .ptable-wrap .table td:nth-child(3), .ptable-wrap .table th:nth-child(4), .ptable-wrap .table td:nth-child(4), .ptable-wrap .table th:nth-child(6), .ptable-wrap .table td:nth-child(6) { display: none; }
+    .page { padding: 12px; } .summary-line { font-size: 16px; }
+  }
+  .toasts { top: 66px; bottom: auto; }
+</style>
+</head>
+<body>
+
+<section data-screen="brand" hidden><div class="brand-page">
+  <h1>Brand identity — Concept 3 · Facet</h1>
+  <p class="muted" style="margin:0 0 20px">A cut gem for “Creations”: three facets whose seams form a Y. Crisp at 16 px and works in one colour. Paired with Direction C; any concept can be used with any direction.</p>
+  <div data-brand-sheet></div>
+</div></section>
+
+<section data-screen="login" hidden><div class="login">
+  <header><span data-logo="horizontal" data-size="34"></span></header>
+  <main><form novalidate>
+    <div><h1>Sign in</h1><p class="muted" style="margin:6px 0 0">Shree Ganesh General Store · Counter 1</p></div>
+    <label class="field"><span>Username or email</span><input class="input" name="user" autocomplete="username" value="admin" autofocus></label>
+    <label class="field"><span>Password</span><div class="pw"><input class="input" type="password" name="password" autocomplete="current-password"><button type="button" class="btn btn-ghost btn-icon btn-sm" data-toggle-pw aria-label="Show password"><i data-icon="eye" class="i-sm"></i></button></div></label>
+    <button type="submit" class="btn btn-primary btn-lg">Sign in</button>
+    <a href="#" data-forgot style="color:var(--brand-600);font-size:13px;font-weight:500;text-decoration:none;justify-self:center">Forgot your password?</a>
+    <p class="demo-note" style="margin:0;text-align:center">Prototype: type any password.</p>
+  </form></main>
+  <footer><span>© 2026 Yaana Creations</span><span>Need help? Call your Admin.</span></footer>
+</div></section>
+
+<div class="shell">
+  <header class="top">
+    <span class="logo" data-logo="horizontal" data-size="28"></span>
+    <nav class="tabs" aria-label="Main navigation">
+      <a href="#dashboard" data-nav="dashboard">Dashboard</a>
+      <a href="#pos" data-nav="pos">Billing</a>
+      <a href="#" data-nav="invoices">Sales</a>
+      <a href="#products" data-nav="products">Products</a>
+      <a href="#" data-nav="stock">Stock</a>
+      <a href="#" data-nav="purchases">Purchases</a>
+      <a href="#" data-nav="customers" class="opt">Customers</a>
+      <a href="#" data-nav="suppliers" class="opt">Suppliers</a>
+      <a href="#" data-nav="payments" class="opt">Payments</a>
+      <a href="#" data-nav="expenses" class="opt">Expenses</a>
+      <a href="#" data-nav="reports">Reports</a>
+      <a href="#" class="more" data-more>More <i data-icon="chevronDown" class="i-sm"></i></a>
+    </nav>
+    <div class="right">
+      <a class="btn btn-primary" href="#pos"><i data-icon="plus" class="i-sm"></i>New bill <kbd>F1</kbd></a>
+      <button class="btn btn-ghost btn-icon" data-action="notif" aria-label="Alerts" title="Alerts"><i data-icon="bell"></i></button>
+      <button class="avatar" data-usermenu aria-label="Account menu">MS</button>
+    </div>
+  </header>
+  <div class="subbar"><h1 data-title>Dashboard</h1><span class="muted" style="font-size:13px" data-subtitle></span><span class="sp"></span><span data-subactions></span></div>
+  <main class="page">
+
+    <section data-screen="dashboard" hidden>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap"><div class="seg-group" role="group" aria-label="Date range"><button data-range="today">Today</button><button data-range="7d">7 days</button><button data-range="month">This month</button><button data-range-custom aria-label="Pick dates"><i data-icon="calendar" class="i-sm"></i></button></div><span class="muted" style="font-size:13px">Thursday, 25 December 2026 · updated just now</span></div>
+      <p class="summary-line"><span data-kpi="range"></span>: sales <b class="hl" data-kpi="sales"></b> (<span data-kpi="bills"></span>), net profit <b data-kpi="net"></b>. <span class="muted">Customers owe you <b data-kpi="receivable" style="color:var(--ink)"></b>; <b data-kpi="lowCount" style="color:var(--warn)"></b> products need restocking.</span></p>
+      <div class="cgrid">
+        <div class="box"><table class="table metrics">
+          <tr class="sec"><td colspan="2">Sales &amp; profit · GST excluded</td></tr>
+          <tr class="em"><td>Sales (incl. GST)</td><td class="num" data-kpi="sales"></td></tr>
+          <tr><td>Sales without GST</td><td class="num" data-kpi="salesEx"></td></tr>
+          <tr><td>Cost of goods sold</td><td class="num" data-kpi="cogs"></td></tr>
+          <tr><td>Gross profit <span class="muted" style="font-size:12px" data-kpi="margin"></span></td><td class="num" data-kpi="gross"></td></tr>
+          <tr><td>Expenses</td><td class="num" data-kpi="expenses"></td></tr>
+          <tr class="em"><td>Net profit</td><td class="num" data-kpi="net"></td></tr>
+          <tr class="sec"><td colspan="2">Money</td></tr>
+          <tr><td>Cash in hand</td><td class="num" data-kpi="cash"></td></tr>
+          <tr><td>Bank</td><td class="num" data-kpi="bank"></td></tr>
+          <tr><td>Customers owe you</td><td class="num" data-kpi="receivable"></td></tr>
+          <tr><td>You owe suppliers</td><td class="num" data-kpi="payable"></td></tr>
+          <tr><td>Purchases in period</td><td class="num" data-kpi="purchases"></td></tr>
+        </table></div>
+        <div class="box"><div class="box-h"><h2 data-chart-title>Sales</h2><span data-kpi="delta"></span></div><div class="box-b" data-chart="sales"></div></div>
+      </div>
+      <div class="cgrid2">
+        <div class="box"><div class="box-h"><h2>Latest bills</h2><a href="#" data-nav="invoices" class="linkbtn">All sales</a></div><table class="table"><thead><tr><th>Bill</th><th>Customer</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody data-rows="recent" data-max="6"></tbody></table></div>
+        <div class="box"><div class="box-h"><h2>Needs restocking</h2><a href="#products" class="linkbtn">Products</a></div><table class="table"><thead><tr><th>Product</th><th class="num">Left / alert</th><th>Status</th></tr></thead><tbody data-rows="low" data-max="6"></tbody></table></div>
+      </div>
+    </section>
+
+    <section data-screen="pos" hidden style="height:100%">
+      <div class="pos">
+        <div class="pos-head">
+          <div class="pos-search-wrap input-group"><i data-icon="search"></i><input class="input pos-search" data-pos="search" placeholder="Scan or search products" aria-label="Scan barcode or search products" autocomplete="off"><span class="search-hint"><kbd>F2</kbd></span><div data-pos="results" hidden role="listbox"></div></div>
+          <button class="btn btn-icon" data-pos-act="camera" aria-label="Scan with camera" title="Scan with camera" style="height:44px;width:44px"><i data-icon="camera"></i></button>
+          <span class="sp"></span>
+          <button class="btn" data-pos="held"></button>
+          <button class="btn btn-ghost" data-pos-act="shortcuts"><i data-icon="keyboard" class="i-sm"></i>Shortcuts</button>
+        </div>
+        <div class="pos-body"><div data-pos="notice" hidden></div><div data-pos="lines"></div></div>
+        <aside class="pos-side">
+          <div><div class="lbl">Customer</div><button data-pos="customer"></button></div>
+          <div><div class="lbl">Bill type</div><button data-pos="gst" type="button"></button></div>
+          <div class="card"><div class="lbl">Bill details · <span data-pos="count"></span></div><div data-pos="summary"></div></div>
+        </aside>
+        <div class="checkout"><div data-pos="payable"></div><div data-pos="pay"></div></div>
+      </div>
+    </section>
+
+    <section data-screen="products" hidden>
+      <div class="box">
+        <div class="pbar"><div class="input-group"><i data-icon="search" class="i-sm"></i><input class="input" data-p="search" placeholder="Search name, SKU or barcode"></div><select class="select" data-p="cat" aria-label="Category"></select><div data-p="chips" role="group" aria-label="Stock status"></div><span style="flex:1"></span><span class="muted" style="font-size:12px" data-p="count"></span></div>
+        <div class="bulk" data-p="bulk" hidden><span data-n></span><button class="btn btn-sm" data-action="print-labels"><i data-icon="tag" class="i-sm"></i>Print labels</button><button class="btn btn-sm btn-ghost" data-action="clear-sel">Clear</button></div>
+        <div class="ptable-wrap"><table class="table"><thead><tr><th class="ck"><input type="checkbox" data-p="all" aria-label="Select all on this page"></th><th>Product</th><th class="num">Barcode / SKU</th><th class="num">Purchase</th><th class="num">Selling</th><th class="num">GST</th><th class="num">Stock</th><th>Status</th><th></th></tr></thead><tbody data-p="rows"></tbody></table></div>
+        <div class="pfoot"><span class="muted" style="font-size:12px">Selling prices include GST</span><span data-p="pager"></span></div>
+      </div>
+    </section>
+
+  </main>
+  <nav class="bottom-tabs" aria-label="Main navigation (mobile)">
+    <a href="#dashboard" data-nav="dashboard"><i data-icon="dashboard"></i>Home</a>
+    <a href="#pos" data-nav="pos"><i data-icon="pos"></i>Bill</a>
+    <a href="#products" data-nav="products"><i data-icon="product"></i>Products</a>
+    <a href="#" data-more><i data-icon="menu"></i>More</a>
+  </nav>
+</div>
+
+<script src="icons.js"></script><script src="brand.js"></script><script src="shared.js"></script>
+<script>
+  // Products actions live in the sub-bar in this direction: hidden buttons the shared products module wires up.
+  const host = document.querySelector('[data-screen="products"] .box');
+  ['import', 'export', 'add-product'].forEach((a) => { const b = document.createElement('button'); b.hidden = true; b.dataset.action = a; host.append(b); });
+  YC.app({ key: 'c', name: 'C · Modern Neutral', logo: 'facet', start: 'pos' });
+  (function () {
+    const sub = document.querySelector('[data-subactions]'), subtitle = document.querySelector('[data-subtitle]');
+    const prodActs = `<button class="btn" data-sub="import"><i data-icon="upload" class="i-sm"></i>Import</button> <button class="btn" data-sub="export"><i data-icon="download" class="i-sm"></i>Export</button> <button class="btn" data-sub="print-labels"><i data-icon="tag" class="i-sm"></i>Labels</button> <button class="btn btn-primary" data-sub="add-product"><i data-icon="plus" class="i-sm"></i>Add product</button>`;
+    function sync() {
+      const s = document.body.dataset.screen;
+      sub.innerHTML = s === 'products' ? prodActs : '';
+      subtitle.textContent = s === 'dashboard' ? 'Shree Ganesh General Store' : '';
+      YC.hydrate(sub);
+      sub.querySelectorAll('[data-sub]').forEach((b) => (b.onclick = () => host.querySelector(`[data-action="${b.dataset.sub}"]`).click()));
+    }
+    addEventListener('hashchange', () => setTimeout(sync)); setTimeout(sync);
+    const menu = (anchor, rows) => { const pop = YC.popover(anchor, rows.map(([n, ic, go]) => `<button class="menu-item" data-go="${go}"><span style="display:flex;gap:10px;align-items:center">${YC.icon(ic, 'i-sm')}${n}</span></button>`).join(''), 220); pop.style.padding = '4px 0';
+      pop.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { pop.close(); const g = b.dataset.go; if (g.startsWith('#')) location.hash = g; else YC.toast(`<b>${b.textContent.trim()}</b> is designed after you choose a direction.`, 'info'); })); };
+    document.querySelectorAll('[data-more]').forEach((m) => (m.onclick = (e) => { e.preventDefault(); menu(e.currentTarget, [['Customers', 'customers', 'x'], ['Suppliers', 'supplier', 'x'], ['Payments', 'payment', 'x'], ['Expenses', 'expense', 'x'], ['Stock', 'stock', 'x'], ['Purchases', 'purchase', 'x'], ['Reports & profit', 'report', 'x'], ['Settings', 'settings', 'x']]); }));
+    document.querySelector('[data-usermenu]').onclick = (e) => menu(e.currentTarget, [['Mahesh Shah · Admin', 'user', 'x'], ['Settings', 'settings', 'x'], ['Change password', 'lock', 'x'], ['Sign out', 'logout', '#login']]);
+    document.addEventListener('keydown', (e) => { if (e.key === 'F1') { e.preventDefault(); location.hash = '#pos'; } });
+  })();
+</script>
+</body>
+</html>

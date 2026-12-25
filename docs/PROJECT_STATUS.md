@@ -49,4 +49,13 @@ AWS Amplify Basic ($0/month), Mumbai — approved (D-025). No paid AWS services;
 (See HOSTING_AMPLIFY §8 and TESTING_STRATEGY §5a.)
 
 ## Current phase
-Phase 4 — UI/UX design & branding (in progress). Prototypes in `design/`, separate from `src/`.
+Phase 4 — UI/UX design & branding: **approved by owner 2026-12-25 — Direction B + Seal logo + IBM Plex Sans (D-026)**, committed.
+- Final brand kit: `design/brand/yaana-seal/` (SVG masters, outlined wordmark, PNGs, favicon.ico, PWA icons).
+- `design/prototypes/index.html` — overview: 3 logo concepts, 3 directions, palette (run `node design/serve.mjs`,
+  open http://127.0.0.1:5178/).
+- `option-a/b/c.html` — working prototypes of Brand, Login, Dashboard, POS, Products with labelled sample data.
+- `design/brand/` — logo SVGs (light, dark, mono, wordmark) per concept; `design/previews/` — PNG previews.
+- `docs/UI_UX_GUIDELINES.md` — palette, type, icons, navigation, POS flow and shortcuts, components, responsive, a11y.
+- Tested in the browser: no console errors; POS scan/repeat/unknown/out-of-stock/hold-resume/credit/short cash/split/
+  save failure/success/receipt; product form validation; layouts at 1440, 1024 and 390 px.
+- Next: Phase 5 (foundation) — **waits for owner approval to start**.

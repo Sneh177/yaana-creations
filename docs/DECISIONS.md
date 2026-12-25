@@ -32,7 +32,7 @@ sheets and thermal label rolls for barcodes; server-generated PDF for download/W
 Node.js upgraded 24.12.0 → 24.22.3 (same major, winget). REA 7.2.0 installed in `D:\Tools\rea` (pinned) and registered
 with `claude mcp add --scope local` from this folder. REA is available only in this project; the REA skill is not installed.
 
-## D-009 · 2026-12-25 · Pending owner
+## D-009 · 2026-12-25 · Superseded by D-026
 Brand colours, typography, logo — to discuss in Phase 4. We will not reuse Ezo's palette or layouts.
 
 ## D-010 · 2026-12-25 · Accepted
@@ -103,3 +103,11 @@ in dumps) and do not use the Amplify Data API (tables locked). Local development
 Basic's limits (~200 awake backend hours/month, no AWS restore, 7-day idle pause) make it suitable for building and a pilot,
 not all-day shop billing: **upgrade the same app to Amplify Pro ($20/month)** before daily use. Own nightly dumps on Basic.
 Details: HOSTING_AMPLIFY.md.
+
+## D-026 · 2026-12-25 · Accepted (owner: "B + Seal")
+Phase 4 design system: owner's golden-brown palette refined for contrast (secondary text #6B6B73, input borders #9A9384,
+brand-600 #865A2B for text), semantic colours kept separate; **Lucide** icons (ISC, free); free OFL fonts only.
+Three directions prototyped (A Minimal Warm, B Premium Brown, C Modern Neutral) and three logo concepts (Path, Seal, Facet).
+**Recommended: Direction B + logo Concept 2 (Seal) + IBM Plex Sans.** Details: UI_UX_GUIDELINES.md, prototypes in
+`design/` (kept out of `src/`). **Owner approved Direction B + Seal + IBM Plex Sans on 2026-12-25.** Final kit:
+`design/brand/yaana-seal/` (outlined wordmark, SVG masters, PNGs, favicon, PWA icons). A and C stay as reference only.

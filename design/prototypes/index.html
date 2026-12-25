@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yaana Creations — Phase 4 design review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css">
+<style>
+  :root { --proto-h: 0px; }
+  body { padding-top: 0; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 36px 24px 80px; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -.01em; }
+  h2 { font-size: 20px; margin: 40px 0 6px; }
+  .lead { color: var(--ink-2); margin: 0 0 8px; max-width: 760px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .logo-stage { display: grid; place-items: center; padding: 28px 16px; min-height: 150px; border-bottom: 1px solid var(--line); }
+  .logo-row { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid var(--line); }
+  .logo-row > div { display: grid; place-items: center; padding: 14px 8px; gap: 6px; font-size: 11px; color: var(--ink-2); }
+  .logo-row > div.dk { background: var(--brand-900); color: #CDBFA9; }
+  .card .txt { padding: 14px 16px 16px; display: grid; gap: 6px; flex: 1; align-content: start; }
+  .card .txt b { font-size: 16px; }
+  .card .txt p { margin: 0; color: var(--ink-2); font-size: 13.5px; }
+  .shot { aspect-ratio: 16 / 10; background: var(--surface-2) center top / cover no-repeat; border-bottom: 1px solid var(--line); display: block; }
+  .links { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 16px; }
+  .links a { font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 15px; text-decoration: none; color: var(--ink); font-weight: 500; }
+  .links a.go { background: var(--brand-500); border-color: var(--brand-500); color: #fff; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--brand-600); }
+  ul.points { margin: 4px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 13px; display: grid; gap: 3px; }
+  .palette { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-top: 14px; }
+  .sw { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); font-size: 11.5px; }
+  .sw i { display: block; height: 54px; }
+  .sw div { padding: 6px 8px; line-height: 1.35; } .sw b { display: block; font-size: 12px; }
+  .note { margin-top: 28px; padding: 14px 16px; background: var(--brand-50); border: 1px solid var(--brand-200); border-radius: 8px; font-size: 13.5px; }
+  @media (max-width: 960px) { .grid3 { grid-template-columns: 1fr; } .palette { grid-template-columns: repeat(4, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">Phase 4 · for owner review</span>
+  <h1>Yaana Creations — logo concepts and design directions</h1>
+  <p class="lead">Three logo concepts and three working design directions. Every direction runs the same features with the same sample shop data (Shree Ganesh General Store — demo data). Open a direction and try it: scan sample items with the bar at the top, change quantities with the keyboard, take a cash or split payment, print a receipt preview.</p>
+
+  <h2>1 · Logo concepts</h2>
+  <p class="lead">Original marks built for this brand. Any logo can go with any direction.</p>
+  <div class="grid3" data-logos></div>
+
+  <h2>2 · Design directions</h2>
+  <p class="lead">Different navigation, page structure and POS layout — not just different colours.</p>
+  <div class="grid3">
+    <div class="card"><a class="shot" href="option-a.html#pos" style="background-image:url(../previews/a-pos.png)" aria-label="Open Direction A POS"></a>
+      <div class="txt"><span class="tag">Direction A</span><b>Minimal Warm</b><p>Light warm sidebar, flat bordered sections, Manrope type.</p>
+        <ul class="points"><li>POS in three columns: quick-pick tiles · bill · payment</li><li>Dashboard as one strip of key numbers</li><li>Best for shops with many loose / unbarcoded items</li></ul></div>
+      <div class="links"><a class="go" href="option-a.html#pos">Open POS</a><a href="option-a.html#dashboard">Dashboard</a><a href="option-a.html#products">Products</a><a href="option-a.html#login">Login</a><a href="option-a.html#brand">Brand</a></div></div>
+    <div class="card"><a class="shot" href="option-b.html#pos" style="background-image:url(../previews/b-pos.png)" aria-label="Open Direction B POS"></a>
+      <div class="txt"><span class="tag">Direction B · recommended</span><b>Premium Brown</b><p>Deep-brown sidebar, white workspace, IBM Plex Sans type.</p>
+        <ul class="points"><li>Sidebar folds to an icon rail on POS for maximum bill space</li><li>Dashboard tells the profit story: sales − cost = gross − expenses = net</li><li>Category panel on Products</li></ul></div>
+      <div class="links"><a class="go" href="option-b.html#pos">Open POS</a><a href="option-b.html#dashboard">Dashboard</a><a href="option-b.html#products">Products</a><a href="option-b.html#login">Login</a><a href="option-b.html#brand">Brand</a></div></div>
+    <div class="card"><a class="shot" href="option-c.html#pos" style="background-image:url(../previews/c-pos.png)" aria-label="Open Direction C POS"></a>
+      <div class="txt"><span class="tag">Direction C</span><b>Modern Neutral</b><p>Top navigation, neutral greys, compact density, Geist type.</p>
+        <ul class="points"><li>Till-style checkout bar along the bottom of the POS</li><li>Dashboard opens with a plain-language summary sentence</li><li>Bottom tab bar on phones</li></ul></div>
+      <div class="links"><a class="go" href="option-c.html#pos">Open POS</a><a href="option-c.html#dashboard">Dashboard</a><a href="option-c.html#products">Products</a><a href="option-c.html#login">Login</a><a href="option-c.html#brand">Brand</a></div></div>
+  </div>
+
+  <h2>3 · Colour palette (refined)</h2>
+  <p class="lead">Your suggested palette, kept and tuned for contrast. Golden brown is for actions, active states and brand moments only; the workspace stays light.</p>
+  <div class="palette">
+    <div class="sw"><i style="background:#9A6B35"></i><div><b>Golden brown</b>#9A6B35 · buttons</div></div>
+    <div class="sw"><i style="background:#865A2B"></i><div><b>Brown 600</b>#865A2B · links, hover</div></div>
+    <div class="sw"><i style="background:#493322"></i><div><b>Deep brown</b>#493322 · dark surfaces</div></div>
+    <div class="sw"><i style="background:#C5A572"></i><div><b>Muted gold</b>#C5A572 · highlights</div></div>
+    <div class="sw"><i style="background:#FAF4EA"></i><div><b>Brown 50</b>#FAF4EA · selected rows</div></div>
+    <div class="sw"><i style="background:#FAF9F6"></i><div><b>Warm off-white</b>#FAF9F6 · page</div></div>
+    <div class="sw"><i style="background:#242424"></i><div><b>Text</b>#242424</div></div>
+    <div class="sw"><i style="background:#6B6B73"></i><div><b>Secondary text</b>#6B6B73</div></div>
+    <div class="sw"><i style="background:#E8E4DD"></i><div><b>Border</b>#E8E4DD · dividers</div></div>
+    <div class="sw"><i style="background:#9A9384"></i><div><b>Input border</b>#9A9384 · 3:1</div></div>
+    <div class="sw"><i style="background:#1E7A46"></i><div><b>Success</b>#1E7A46</div></div>
+    <div class="sw"><i style="background:#B42318"></i><div><b>Error</b>#B42318</div></div>
+    <div class="sw"><i style="background:#8F5200"></i><div><b>Warning</b>#8F5200</div></div>
+    <div class="sw"><i style="background:#1D5FA8"></i><div><b>Info</b>#1D5FA8</div></div>
+  </div>
+  <div class="note"><b>How to review:</b> open each direction's <b>POS</b> first — billing is where staff spend the day. Use the top strip to scan sample items (or type a name like “rice” and press Enter), press <kbd>F12</kbd> to finish, then <kbd>P</kbd> to see the 80 mm receipt. Full rules are in <code>docs/UI_UX_GUIDELINES.md</code>. All data is sample data; nothing is saved.</div>
+</div>
+<script src="icons.js"></script><script src="brand.js"></script>
+<script>
+  const B = window.BRAND, el = document.querySelector('[data-logos]');
+  const story = { path: 'Yaana means “journey”: two paths meet and continue as one — shop and customer, one bill.', seal: 'A merchant\'s seal: the Y held inside an open C — the stamp of trust on every bill.', facet: 'A cut gem for “Creations”: three facets whose seams form a Y. Crisp at 16 px.' };
+  el.innerHTML = ['path', 'seal', 'facet'].map((k, i) => { const b = B[k]; return `<div class="card"><div class="logo-stage"><svg viewBox="0 0 ${b.w} 64" height="54" role="img" aria-label="Yaana Creations logo concept ${i + 1}">${b.light}${b.wordLight}</svg></div>
+    <div class="logo-row"><div><svg viewBox="0 0 64 64" width="44" height="44">${b.light}</svg>Symbol</div><div class="dk"><svg viewBox="0 0 64 64" width="44" height="44">${b.dark}</svg>On dark</div><div><span style="display:flex;gap:8px;align-items:end"><svg viewBox="0 0 64 64" width="32" height="32">${b.light}</svg><svg viewBox="0 0 64 64" width="16" height="16">${b.light}</svg></span>32 / 16 px</div></div>
+    <div class="txt"><span class="tag">Concept ${i + 1}</span><b>${b.title.split(' — ')[0]}</b><p>${story[k]}</p></div>
+    <div class="links"><a href="../brand/concept-${i + 1}-${k}/logo-horizontal.svg">SVG files</a><a href="option-${'abc'[i]}.html#brand">Full brand sheet</a></div></div>`; }).join('');
+</script>
+</body>
+</html>
