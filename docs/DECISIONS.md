@@ -72,3 +72,34 @@ reports "verify with your accountant" until a CA reviews them.
 ## D-019 · 2026-12-25 · Accepted (owner)
 Stack confirmed: Next.js, TypeScript, PostgreSQL, Prisma. All other libraries (UI kit, auth, PDF, barcode, Excel) are
 chosen in Phase 3 only if a core feature needs them, with the reason recorded.
+
+## D-020 · 2026-12-25 · Accepted (owner)
+Libraries: zod (validation), tailwindcss (styling; component kit in Phase 4), bwip-js (barcodes, labels, UPI QR),
+barcode-detector (camera scanning fallback), @react-pdf/renderer (PDF), nodemailer (reset email), vitest + Playwright (tests).
+No auth framework (Node `crypto` scrypt + DB sessions), no Redis/queues, no chart or Excel library (SVG chart, CSV for Excel).
+Prisma **7.x** rather than the brand-new Prisma 8 (different workflow, too new for financial data).
+
+## D-021 · 2026-12-25 · Accepted (owner)
+Stock ledger + cached values: `StockMovement` is the append-only record; `Product.stockQty/avgCost` are cached and updated
+only in the same locked transaction; a reconciliation check proves they match. Fast POS lookups without losing the audit trail.
+
+## D-022 · 2026-12-25 · Accepted (owner)
+Duplicate protection by the database, not only code: unique invoice numbers per FY, unique `clientRequestId` per document,
+unique `sourceKey` per stock movement, one journal (and at most one reversal) per document; cancel uses a conditional update.
+
+## D-023 · 2026-12-25 · Accepted (owner)
+Average cost follows **posting order**, not document date. A back-dated purchase affects future sales only; past profit never
+changes (matches PNL-08). Returns/cancellations reverse at the original line cost.
+
+## D-024 · 2026-12-25 · Accepted (owner)
+Printing via the browser print dialog with 58/80 mm, A4 and label layouts (no print drivers/apps of our own); WhatsApp via
+the phone's share sheet (PDF file) or a wa.me link with a revocable token link to the PDF. Barcodes generated as in-store
+EAN-13 (prefix 2). Direct ESC/POS printing is a future feature.
+
+## D-025 · 2026-12-25 · Accepted (owner)
+Host on **AWS Amplify Basic ($0/month), Mumbai**, using its included PostgreSQL through Prisma (`@prisma/adapter-pg` +
+`@aws-amplifygen3/db-js`) instead of a separate RDS instance. Keep our own login (Amplify auth has no roles; its users are not
+in dumps) and do not use the Amplify Data API (tables locked). Local development unchanged (local PostgreSQL).
+Basic's limits (~200 awake backend hours/month, no AWS restore, 7-day idle pause) make it suitable for building and a pilot,
+not all-day shop billing: **upgrade the same app to Amplify Pro ($20/month)** before daily use. Own nightly dumps on Basic.
+Details: HOSTING_AMPLIFY.md.

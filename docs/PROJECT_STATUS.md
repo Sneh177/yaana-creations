@@ -25,5 +25,28 @@ Admin + Billing Staff only · general retail · no printer model yet · no CA ye
 ## Phase 2
 Approved by owner 2026-12-25 (incl. D-017 moving average cost and costing rules PNL-06…PNL-12).
 
-## Next step
-Phase 3 — Technical Architecture & Database Design (in progress).
+Committed as `9577c33`.
+
+## Phase 3 — Technical Architecture & Database Design (approved by owner 2026-12-25, committed)
+- `TECHNICAL_ARCHITECTURE.md` — structure, libraries, auth, billing flow, average cost, profit, numbering, barcodes,
+  printers, WhatsApp, errors, backup.
+- `DATABASE_SCHEMA.md` + `prisma/schema.prisma` — 25 tables; validated with Prisma 7.10.1 (not migrated; no DB created).
+- `API_SPECIFICATION.md`, `SECURITY_REQUIREMENTS.md`, `TESTING_STRATEGY.md`.
+- Decisions D-020…D-025 accepted.
+- `HOSTING_AMPLIFY.md` — AWS Amplify Basic evaluation (D-025): workable for build/pilot at $0; upgrade to Pro ($20/month)
+  before daily shop use. Nothing provisioned on AWS.
+- Costing formulas self-checked against AC-11/AC-12a (throwaway script, not part of the app).
+
+## Hosting
+AWS Amplify Basic ($0/month), Mumbai — approved (D-025). No paid AWS services; Pro only if real usage needs it.
+
+## Must be verified by real testing before production
+1. Database transactions and rollback on Amplify.
+2. Row locking (`SELECT … FOR UPDATE`) and parallel invoice numbering.
+3. Backup (`db dump`) and a full restore.
+4. Secure connectivity (TLS, signed tokens, Data API closed).
+5. Hosting limits (backend hours, compute, cold start, 7-day pause/resume).
+(See HOSTING_AMPLIFY §8 and TESTING_STRATEGY §5a.)
+
+## Current phase
+Phase 4 — UI/UX design & branding (in progress). Prototypes in `design/`, separate from `src/`.

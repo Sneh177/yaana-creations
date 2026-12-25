@@ -1,0 +1,713 @@
+// Yaana Creations — DRAFT database schema (Phase 3 design, not yet migrated).
+// Rules: money Decimal(14,2) · quantities Decimal(14,3) · unit costs Decimal(14,4) · never Float.
+// Every business-owned table carries businessId (one business per install today; expandable later — D-002).
+// Finalised documents are never deleted (D-014): no cascading deletes on financial tables.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum NegativeStockPolicy {
+  ALLOW
+  WARN
+  BLOCK
+}
+
+enum ReceiptFormat {
+  THERMAL_58
+  THERMAL_80
+  A4
+}
+
+enum PartyKind {
+  CUSTOMER
+  SUPPLIER
+}
+
+enum DocStatus {
+  HELD // POS bill parked: no number, no stock/money effect (invoices only)
+  FINAL
+  CANCELLED
+}
+
+enum SeriesType {
+  INVOICE
+  CREDIT_NOTE // sales return
+  DEBIT_NOTE // purchase return
+  PURCHASE // internal reference number for purchase entries
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  CARD
+  BANK
+}
+
+enum PaymentDirection {
+  IN // money received (customer payment, supplier refund)
+  OUT // money paid (supplier payment, customer refund)
+}
+
+enum MovementType {
+  OPENING
+  SALE
+  SALE_RETURN
+  SALE_CANCEL
+  PURCHASE
+  PURCHASE_RETURN
+  PURCHASE_CANCEL
+  ADJUSTMENT
+}
+
+enum AdjustmentReason {
+  DAMAGED
+  LOST
+  FOUND
+  COUNT_CORRECTION
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum JournalSource {
+  OPENING_STOCK
+  OPENING_BALANCE
+  INVOICE
+  SALES_RETURN
+  PURCHASE
+  PURCHASE_RETURN
+  PAYMENT
+  EXPENSE
+  STOCK_ADJUSTMENT
+}
+
+// ─────────────────────── Business & settings ───────────────────────
+
+model Business {
+  id                 String              @id @default(uuid()) @db.Uuid
+  name               String
+  gstRegistered      Boolean             @default(false)
+  gstin              String?
+  stateCode          String              @db.Char(2) // GST state code, e.g. "24" Gujarat
+  address            String?
+  phone              String?
+  email              String?
+  logo               Bytes? // ≤ 1 MB PNG/JPEG/WebP, kept in DB so backups include it (no S3)
+  logoMime           String?
+  upiId              String?
+  bankDetails        String?
+  invoiceFooter      String?
+  pricesIncludeTax   Boolean             @default(true)
+  roundOffEnabled    Boolean             @default(true)
+  negativeStock      NegativeStockPolicy @default(WARN)
+  staffCanEditPrice  Boolean             @default(false)
+  receiptFormat      ReceiptFormat       @default(THERMAL_80)
+  autoPrint          Boolean             @default(true)
+  labelLayout        String              @default("A4_65") // A4_65 | A4_24 | ROLL_50x25 | ROLL_38x25
+  sessionIdleMinutes Int                 @default(720)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  users          User[]
+  categories     Category[]
+  products       Product[]
+  parties        Party[]
+  accounts       Account[]
+  series         NumberSeries[]
+  invoices       Invoice[]
+  salesReturns   SalesReturn[]
+  purchases      Purchase[]
+  purchaseRets   PurchaseReturn[]
+  payments       Payment[]
+  expenses       Expense[]
+  expenseCats    ExpenseCategory[]
+  adjustments    StockAdjustment[]
+  movements      StockMovement[]
+  journals       Journal[]
+  auditLogs      AuditLog[]
+}
+
+model NumberSeries {
+  id         String     @id @default(uuid()) @db.Uuid
+  businessId String     @db.Uuid
+  type       SeriesType
+  fyCode     String     @db.Char(4) // "2627" = FY 2026-27
+  prefix     String // e.g. "INV/26-27/"
+  nextSeq    Int        @default(1)
+  business   Business   @relation(fields: [businessId], references: [id])
+
+  @@unique([businessId, type, fyCode])
+}
+
+// ───────────────────────── Users & auth ─────────────────────────
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  businessId   String    @db.Uuid
+  name         String
+  email        String?   @unique
+  username     String    @unique
+  passwordHash String // scrypt, with per-user salt and parameters
+  role         Role      @default(STAFF)
+  active       Boolean   @default(true)
+  mustChangePw Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  business     Business  @relation(fields: [businessId], references: [id])
+
+  sessions     Session[]
+  resetTokens  PasswordResetToken[]
+  auditLogs    AuditLog[]
+}
+
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  tokenHash  String   @unique // SHA-256 of the random cookie token; raw token never stored
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  userAgent  String?
+  ip         String?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LoginAttempt {
+  id         BigInt   @id @default(autoincrement())
+  identifier String // lower-cased username/email
+  ip         String?
+  success    Boolean
+  at         DateTime @default(now())
+
+  @@index([identifier, at])
+  @@index([ip, at])
+}
+
+// ─────────────────────── Products & stock ───────────────────────
+
+model Category {
+  id         String    @id @default(uuid()) @db.Uuid
+  businessId String    @db.Uuid
+  name       String
+  business   Business  @relation(fields: [businessId], references: [id])
+  products   Product[]
+
+  @@unique([businessId, name])
+}
+
+model Product {
+  id            String   @id @default(uuid()) @db.Uuid
+  businessId    String   @db.Uuid
+  categoryId    String?  @db.Uuid
+  name          String
+  sku           String?
+  barcode       String?
+  unit          String   @default("PCS")
+  hsn           String?
+  gstRate       Decimal  @default(0) @db.Decimal(5, 2)
+  salePrice     Decimal  @db.Decimal(14, 2) // as entered; inclusive/exclusive per Business.pricesIncludeTax
+  purchasePrice Decimal  @default(0) @db.Decimal(14, 2) // default cost for opening stock & new purchases
+  lowStockLevel Decimal  @default(0) @db.Decimal(14, 3)
+  active        Boolean  @default(true)
+  // Cached running values, changed ONLY inside stock-posting transactions (row locked).
+  // Nightly/CI reconciliation proves stockQty == SUM(movements.qtyChange).
+  stockQty      Decimal  @default(0) @db.Decimal(14, 3)
+  avgCost       Decimal  @default(0) @db.Decimal(14, 4)
+  lastPurchaseCost Decimal? @db.Decimal(14, 4)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  business      Business        @relation(fields: [businessId], references: [id])
+  category      Category?       @relation(fields: [categoryId], references: [id])
+  movements     StockMovement[]
+  invoiceLines  InvoiceLine[]
+  purchaseLines PurchaseLine[]
+  adjustments   StockAdjustment[]
+
+  @@unique([businessId, sku])
+  @@unique([businessId, barcode])
+  @@index([businessId, name])
+}
+
+model StockMovement {
+  id           String       @id @default(uuid()) @db.Uuid
+  businessId   String       @db.Uuid
+  productId    String       @db.Uuid
+  type         MovementType
+  date         DateTime
+  qtyChange    Decimal      @db.Decimal(14, 3) // + in, − out
+  unitCost     Decimal      @db.Decimal(14, 4) // cost per unit used for this movement
+  valueChange  Decimal      @db.Decimal(14, 2) // qtyChange × unitCost, rounded
+  qtyAfter     Decimal      @db.Decimal(14, 3)
+  avgCostAfter Decimal      @db.Decimal(14, 4)
+  // One movement per (document line, effect). Examples: "OPEN:<productId>", "SALE:<invoiceLineId>",
+  // "SALE_CANCEL:<invoiceLineId>", "SRET:<salesReturnLineId>", "PUR:<purchaseLineId>",
+  // "PUR_CANCEL:<purchaseLineId>", "PRET:<purchaseReturnLineId>", "ADJ:<adjustmentId>".
+  // The UNIQUE constraint makes duplicate stock movements impossible (PNL-12).
+  sourceKey    String       @unique
+  createdAt    DateTime     @default(now())
+  business     Business     @relation(fields: [businessId], references: [id])
+  product      Product      @relation(fields: [productId], references: [id])
+
+  @@index([productId, createdAt])
+  @@index([businessId, date])
+}
+
+model StockAdjustment {
+  id              String           @id @default(uuid()) @db.Uuid
+  businessId      String           @db.Uuid
+  productId       String           @db.Uuid
+  date            DateTime
+  qtyChange       Decimal          @db.Decimal(14, 3)
+  reason          AdjustmentReason
+  note            String?
+  unitCost        Decimal          @db.Decimal(14, 4) // average cost at the time
+  clientRequestId String           @db.Uuid
+  createdById     String           @db.Uuid
+  createdAt       DateTime         @default(now())
+  business        Business         @relation(fields: [businessId], references: [id])
+  product         Product          @relation(fields: [productId], references: [id])
+
+  @@unique([businessId, clientRequestId])
+}
+
+// ─────────────────────── Customers & suppliers ───────────────────────
+
+model Party {
+  id             String    @id @default(uuid()) @db.Uuid
+  businessId     String    @db.Uuid
+  kind           PartyKind
+  name           String
+  phone          String?
+  gstin          String?
+  stateCode      String?   @db.Char(2)
+  address        String?
+  openingBalance Decimal   @default(0) @db.Decimal(14, 2) // + they owe us (customer) / we owe them (supplier)
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  business       Business  @relation(fields: [businessId], references: [id])
+
+  invoices       Invoice[]
+  purchases      Purchase[]
+  payments       Payment[]
+  ledgerEntries  LedgerEntry[]
+
+  @@unique([businessId, kind, phone])
+  @@index([businessId, kind, name])
+}
+
+// ──────────────────────────── Sales ────────────────────────────
+
+model Invoice {
+  id               String    @id @default(uuid()) @db.Uuid
+  businessId       String    @db.Uuid
+  status           DocStatus @default(HELD)
+  fyCode           String?   @db.Char(4)
+  seq              Int?
+  number           String? // "INV/26-27/0001"; set on finalise
+  isGst            Boolean
+  date             DateTime
+  partyId          String?   @db.Uuid // null = walk-in
+  customerName     String? // snapshot for printing
+  customerPhone    String?
+  customerGstin    String?
+  placeOfSupply    String?   @db.Char(2)
+  interState       Boolean   @default(false)
+  pricesIncludeTax Boolean
+  subTotal         Decimal   @default(0) @db.Decimal(14, 2) // before discounts and tax
+  discountTotal    Decimal   @default(0) @db.Decimal(14, 2) // item + bill discounts (pre-tax)
+  taxableTotal     Decimal   @default(0) @db.Decimal(14, 2)
+  cgstTotal        Decimal   @default(0) @db.Decimal(14, 2)
+  sgstTotal        Decimal   @default(0) @db.Decimal(14, 2)
+  igstTotal        Decimal   @default(0) @db.Decimal(14, 2)
+  roundOff         Decimal   @default(0) @db.Decimal(14, 2)
+  grandTotal       Decimal   @default(0) @db.Decimal(14, 2)
+  costTotal        Decimal   @default(0) @db.Decimal(14, 2) // Σ line costTotal (COGS) at time of sale
+  // Cached settlement figures, updated in the same transaction as payments/returns (reconciled by tests)
+  amountPaid       Decimal   @default(0) @db.Decimal(14, 2)
+  amountReturned   Decimal   @default(0) @db.Decimal(14, 2)
+  notes            String?
+  clientRequestId  String    @db.Uuid // idempotency key from the POS
+  shareToken       String?   @unique // random 128-bit token for WhatsApp PDF link
+  createdById      String    @db.Uuid
+  finalisedAt      DateTime?
+  cancelledAt      DateTime?
+  cancelledById    String?   @db.Uuid
+  cancelReason     String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  business         Business  @relation(fields: [businessId], references: [id])
+  party            Party?    @relation(fields: [partyId], references: [id])
+
+  lines            InvoiceLine[]
+  returns          SalesReturn[]
+  allocations      PaymentAllocation[]
+  payments         Payment[]
+
+  @@unique([businessId, fyCode, seq]) // database-enforced: no duplicate invoice numbers
+  @@unique([businessId, clientRequestId]) // database-enforced: no duplicate bills on retry
+  @@index([businessId, status, date])
+  @@index([businessId, partyId])
+}
+
+model InvoiceLine {
+  id                String   @id @default(uuid()) @db.Uuid
+  invoiceId         String   @db.Uuid
+  lineNo            Int
+  productId         String   @db.Uuid
+  name              String // snapshot
+  hsn               String?
+  unit              String
+  qty               Decimal  @db.Decimal(14, 3)
+  unitPrice         Decimal  @db.Decimal(14, 2) // as entered (incl./excl. per invoice.pricesIncludeTax)
+  discountAmount    Decimal  @default(0) @db.Decimal(14, 2) // item discount (pre-tax value)
+  billDiscountShare Decimal  @default(0) @db.Decimal(14, 2) // allocated share of bill discount
+  taxableValue      Decimal  @db.Decimal(14, 2)
+  gstRate           Decimal  @db.Decimal(5, 2)
+  cgst              Decimal  @default(0) @db.Decimal(14, 2)
+  sgst              Decimal  @default(0) @db.Decimal(14, 2)
+  igst              Decimal  @default(0) @db.Decimal(14, 2)
+  lineTotal         Decimal  @db.Decimal(14, 2)
+  unitCost          Decimal  @default(0) @db.Decimal(14, 4) // moving average cost captured at finalise (PNL-07)
+  costTotal         Decimal  @default(0) @db.Decimal(14, 2)
+  returnedQty       Decimal  @default(0) @db.Decimal(14, 3)
+  invoice           Invoice  @relation(fields: [invoiceId], references: [id])
+  product           Product  @relation(fields: [productId], references: [id])
+  returnLines       SalesReturnLine[]
+
+  @@unique([invoiceId, lineNo])
+}
+
+model SalesReturn {
+  id              String   @id @default(uuid()) @db.Uuid
+  businessId      String   @db.Uuid
+  invoiceId       String   @db.Uuid
+  fyCode          String   @db.Char(4)
+  seq             Int
+  number          String // credit note number
+  date            DateTime
+  reason          String
+  taxableTotal    Decimal  @db.Decimal(14, 2)
+  cgstTotal       Decimal  @db.Decimal(14, 2)
+  sgstTotal       Decimal  @db.Decimal(14, 2)
+  igstTotal       Decimal  @db.Decimal(14, 2)
+  total           Decimal  @db.Decimal(14, 2)
+  costTotal       Decimal  @db.Decimal(14, 2) // original cost reversed (PNL-09)
+  refundedAmount  Decimal  @default(0) @db.Decimal(14, 2) // rest reduces customer balance
+  clientRequestId String   @db.Uuid
+  createdById     String   @db.Uuid
+  createdAt       DateTime @default(now())
+  business        Business @relation(fields: [businessId], references: [id])
+  invoice         Invoice  @relation(fields: [invoiceId], references: [id])
+  lines           SalesReturnLine[]
+
+  @@unique([businessId, fyCode, seq])
+  @@unique([businessId, clientRequestId])
+}
+
+model SalesReturnLine {
+  id            String      @id @default(uuid()) @db.Uuid
+  salesReturnId String      @db.Uuid
+  invoiceLineId String      @db.Uuid
+  qty           Decimal     @db.Decimal(14, 3)
+  taxableValue  Decimal     @db.Decimal(14, 2)
+  cgst          Decimal     @db.Decimal(14, 2)
+  sgst          Decimal     @db.Decimal(14, 2)
+  igst          Decimal     @db.Decimal(14, 2)
+  lineTotal     Decimal     @db.Decimal(14, 2)
+  unitCost      Decimal     @db.Decimal(14, 4) // = invoiceLine.unitCost
+  costTotal     Decimal     @db.Decimal(14, 2)
+  salesReturn   SalesReturn @relation(fields: [salesReturnId], references: [id])
+  invoiceLine   InvoiceLine @relation(fields: [invoiceLineId], references: [id])
+}
+
+// ─────────────────────────── Purchases ───────────────────────────
+
+model Purchase {
+  id              String    @id @default(uuid()) @db.Uuid
+  businessId      String    @db.Uuid
+  status          DocStatus @default(FINAL) // FINAL or CANCELLED (no HELD purchases)
+  fyCode          String    @db.Char(4)
+  seq             Int
+  number          String // internal ref, e.g. "PUR/26-27/0001"
+  supplierId      String    @db.Uuid
+  supplierBillNo  String?
+  billDate        DateTime
+  interState      Boolean   @default(false)
+  taxableTotal    Decimal   @db.Decimal(14, 2)
+  cgstTotal       Decimal   @db.Decimal(14, 2)
+  sgstTotal       Decimal   @db.Decimal(14, 2)
+  igstTotal       Decimal   @db.Decimal(14, 2)
+  roundOff        Decimal   @default(0) @db.Decimal(14, 2)
+  grandTotal      Decimal   @db.Decimal(14, 2)
+  inventoryValue  Decimal   @db.Decimal(14, 2) // Σ line costTotal added to stock
+  amountPaid      Decimal   @default(0) @db.Decimal(14, 2)
+  amountReturned  Decimal   @default(0) @db.Decimal(14, 2)
+  clientRequestId String    @db.Uuid
+  createdById     String    @db.Uuid
+  cancelledAt     DateTime?
+  cancelledById   String?   @db.Uuid
+  cancelReason    String?
+  createdAt       DateTime  @default(now())
+  business        Business  @relation(fields: [businessId], references: [id])
+  supplier        Party     @relation(fields: [supplierId], references: [id])
+  lines           PurchaseLine[]
+  returns         PurchaseReturn[]
+  allocations     PaymentAllocation[]
+  payments        Payment[]
+
+  @@unique([businessId, fyCode, seq])
+  @@unique([businessId, clientRequestId])
+  @@index([businessId, supplierId, supplierBillNo]) // duplicate-bill warning (PUR-04)
+}
+
+model PurchaseLine {
+  id             String   @id @default(uuid()) @db.Uuid
+  purchaseId     String   @db.Uuid
+  lineNo         Int
+  productId      String   @db.Uuid
+  qty            Decimal  @db.Decimal(14, 3)
+  unitPrice      Decimal  @db.Decimal(14, 2) // as on supplier bill (excl. GST)
+  discountAmount Decimal  @default(0) @db.Decimal(14, 2)
+  taxableValue   Decimal  @db.Decimal(14, 2)
+  gstRate        Decimal  @db.Decimal(5, 2)
+  cgst           Decimal  @default(0) @db.Decimal(14, 2)
+  sgst           Decimal  @default(0) @db.Decimal(14, 2)
+  igst           Decimal  @default(0) @db.Decimal(14, 2)
+  lineTotal      Decimal  @db.Decimal(14, 2)
+  // Inventory cost per unit: taxable/qty for GST-registered shops; (taxable+GST)/qty otherwise (PNL-11)
+  unitCost       Decimal  @db.Decimal(14, 4)
+  costTotal      Decimal  @db.Decimal(14, 2)
+  returnedQty    Decimal  @default(0) @db.Decimal(14, 3)
+  purchase       Purchase @relation(fields: [purchaseId], references: [id])
+  product        Product  @relation(fields: [productId], references: [id])
+  returnLines    PurchaseReturnLine[]
+
+  @@unique([purchaseId, lineNo])
+}
+
+model PurchaseReturn {
+  id              String   @id @default(uuid()) @db.Uuid
+  businessId      String   @db.Uuid
+  purchaseId      String   @db.Uuid
+  fyCode          String   @db.Char(4)
+  seq             Int
+  number          String // debit note number
+  date            DateTime
+  reason          String
+  taxableTotal    Decimal  @db.Decimal(14, 2)
+  cgstTotal       Decimal  @db.Decimal(14, 2)
+  sgstTotal       Decimal  @db.Decimal(14, 2)
+  igstTotal       Decimal  @db.Decimal(14, 2)
+  total           Decimal  @db.Decimal(14, 2)
+  costTotal       Decimal  @db.Decimal(14, 2)
+  refundReceived  Decimal  @default(0) @db.Decimal(14, 2)
+  clientRequestId String   @db.Uuid
+  createdById     String   @db.Uuid
+  createdAt       DateTime @default(now())
+  business        Business @relation(fields: [businessId], references: [id])
+  purchase        Purchase @relation(fields: [purchaseId], references: [id])
+  lines           PurchaseReturnLine[]
+
+  @@unique([businessId, fyCode, seq])
+  @@unique([businessId, clientRequestId])
+}
+
+model PurchaseReturnLine {
+  id               String         @id @default(uuid()) @db.Uuid
+  purchaseReturnId String         @db.Uuid
+  purchaseLineId   String         @db.Uuid
+  qty              Decimal        @db.Decimal(14, 3)
+  taxableValue     Decimal        @db.Decimal(14, 2)
+  cgst             Decimal        @db.Decimal(14, 2)
+  sgst             Decimal        @db.Decimal(14, 2)
+  igst             Decimal        @db.Decimal(14, 2)
+  lineTotal        Decimal        @db.Decimal(14, 2)
+  unitCost         Decimal        @db.Decimal(14, 4) // = purchaseLine.unitCost
+  costTotal        Decimal        @db.Decimal(14, 2)
+  purchaseReturn   PurchaseReturn @relation(fields: [purchaseReturnId], references: [id])
+  purchaseLine     PurchaseLine   @relation(fields: [purchaseLineId], references: [id])
+}
+
+// ──────────────────────── Payments & expenses ────────────────────────
+
+model Payment {
+  id               String           @id @default(uuid()) @db.Uuid
+  businessId       String           @db.Uuid
+  direction        PaymentDirection
+  partyId          String?          @db.Uuid // null = walk-in sale paid at counter
+  date             DateTime
+  amount           Decimal          @db.Decimal(14, 2)
+  mode             PaymentMode
+  accountId        String           @db.Uuid // Cash or a Bank account
+  reference        String? // UPI ref / cheque no.
+  invoiceId        String?          @db.Uuid // paid at checkout
+  purchaseId       String?          @db.Uuid // paid at purchase entry
+  salesReturnId    String?          @db.Uuid // refund to customer
+  purchaseReturnId String?          @db.Uuid // refund from supplier
+  status           DocStatus        @default(FINAL) // FINAL or CANCELLED (Admin, with reversal)
+  clientRequestId  String           @db.Uuid
+  createdById      String           @db.Uuid
+  cancelledAt      DateTime?
+  cancelReason     String?
+  createdAt        DateTime         @default(now())
+  business         Business         @relation(fields: [businessId], references: [id])
+  party            Party?           @relation(fields: [partyId], references: [id])
+  account          Account          @relation(fields: [accountId], references: [id])
+  invoice          Invoice?         @relation(fields: [invoiceId], references: [id])
+  purchase         Purchase?        @relation(fields: [purchaseId], references: [id])
+  allocations      PaymentAllocation[]
+
+  @@unique([businessId, clientRequestId])
+  @@index([businessId, date])
+  @@index([partyId])
+}
+
+model PaymentAllocation {
+  id         String    @id @default(uuid()) @db.Uuid
+  paymentId  String    @db.Uuid
+  invoiceId  String?   @db.Uuid
+  purchaseId String?   @db.Uuid
+  amount     Decimal   @db.Decimal(14, 2)
+  payment    Payment   @relation(fields: [paymentId], references: [id])
+  invoice    Invoice?  @relation(fields: [invoiceId], references: [id])
+  purchase   Purchase? @relation(fields: [purchaseId], references: [id])
+
+  @@index([invoiceId])
+  @@index([purchaseId])
+}
+
+model ExpenseCategory {
+  id         String    @id @default(uuid()) @db.Uuid
+  businessId String    @db.Uuid
+  name       String
+  business   Business  @relation(fields: [businessId], references: [id])
+  expenses   Expense[]
+
+  @@unique([businessId, name])
+}
+
+model Expense {
+  id              String          @id @default(uuid()) @db.Uuid
+  businessId      String          @db.Uuid
+  categoryId      String          @db.Uuid
+  date            DateTime
+  amount          Decimal         @db.Decimal(14, 2) // excl. GST when GST is captured and shop is registered
+  gstAmount       Decimal         @default(0) @db.Decimal(14, 2)
+  supplierGstin   String?
+  mode            PaymentMode
+  accountId       String          @db.Uuid
+  note            String?
+  status          DocStatus       @default(FINAL)
+  clientRequestId String          @db.Uuid
+  createdById     String          @db.Uuid
+  cancelledAt     DateTime?
+  cancelReason    String?
+  createdAt       DateTime        @default(now())
+  business        Business        @relation(fields: [businessId], references: [id])
+  category        ExpenseCategory @relation(fields: [categoryId], references: [id])
+  account         Account         @relation(fields: [accountId], references: [id])
+
+  @@unique([businessId, clientRequestId])
+  @@index([businessId, date])
+}
+
+// ─────────────── Ledger (behind the scenes, D-004) ───────────────
+
+model Account {
+  id         String      @id @default(uuid()) @db.Uuid
+  businessId String      @db.Uuid
+  code       String // system codes: CASH, BANK_1, AR, AP, INVENTORY, SALES, SALES_RETURN, COGS,
+  //                     STOCK_ADJ, GST_OUT_CGST/SGST/IGST, GST_IN_CGST/SGST/IGST, ROUND_OFF, OPENING_EQUITY, EXP_<cat>
+  name       String
+  type       AccountType
+  isMoney    Boolean     @default(false) // Cash/Bank accounts selectable for payments
+  active     Boolean     @default(true)
+  business   Business    @relation(fields: [businessId], references: [id])
+  entries    LedgerEntry[]
+  payments   Payment[]
+  expenses   Expense[]
+
+  @@unique([businessId, code])
+}
+
+model Journal {
+  id         String        @id @default(uuid()) @db.Uuid
+  businessId String        @db.Uuid
+  date       DateTime
+  source     JournalSource
+  sourceId   String        @db.Uuid
+  isReversal Boolean       @default(false)
+  memo       String?
+  createdAt  DateTime      @default(now())
+  business   Business      @relation(fields: [businessId], references: [id])
+  entries    LedgerEntry[]
+
+  @@unique([source, sourceId, isReversal]) // a document posts once, and reverses at most once
+  @@index([businessId, date])
+}
+
+model LedgerEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  journalId String   @db.Uuid
+  accountId String   @db.Uuid
+  partyId   String?  @db.Uuid // set on AR/AP lines → party balances
+  debit     Decimal  @default(0) @db.Decimal(14, 2)
+  credit    Decimal  @default(0) @db.Decimal(14, 2)
+  journal   Journal  @relation(fields: [journalId], references: [id])
+  account   Account  @relation(fields: [accountId], references: [id])
+  party     Party?   @relation(fields: [partyId], references: [id])
+
+  @@index([accountId])
+  @@index([partyId])
+}
+
+// ─────────────────────────── Audit ───────────────────────────
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  businessId String   @db.Uuid
+  userId     String?  @db.Uuid
+  action     String // e.g. invoice.finalise, invoice.cancel, product.price_change, settings.update
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  ip         String?
+  at         DateTime @default(now())
+  business   Business @relation(fields: [businessId], references: [id])
+  user       User?    @relation(fields: [userId], references: [id])
+
+  @@index([businessId, at])
+  @@index([entityType, entityId])
+}

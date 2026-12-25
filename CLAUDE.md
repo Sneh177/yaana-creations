@@ -67,5 +67,6 @@ Remove: `claude mcp remove rea -s local` (from this folder) and delete `D:\Tools
 | `docs/DECISIONS.md` | decision log (incl. pending decisions) |
 | `docs/DEVELOPMENT_ROADMAP.md` | phases and next-phase plan |
 | `docs/PROJECT_OVERVIEW.md`, `PRODUCT_REQUIREMENTS.md`, `USER_WORKFLOWS.md` | Phase 2 (draft; requirement IDs like `BIL-05`, acceptance criteria `AC-xx`) |
-| `docs/TECHNICAL_ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `API_SPECIFICATION.md`, `SECURITY_REQUIREMENTS.md`, `TESTING_STRATEGY.md` | to write in Phase 3 |
+| `docs/TECHNICAL_ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `API_SPECIFICATION.md`, `SECURITY_REQUIREMENTS.md`, `TESTING_STRATEGY.md`, `prisma/schema.prisma` | Phase 3 draft (D-020…D-025) |
+| `docs/HOSTING_AMPLIFY.md` | AWS Amplify Basic hosting/database evaluation (D-025) |
 | `docs/UI_UX_GUIDELINES.md` | to write in Phase 4 |
