@@ -28,3 +28,17 @@ Thumbs.db
 research/**/raw/
 research/**/*.har
 .rea/
+
+# local development database (scripts/db-local.mjs)
+.devdb/
+
+# generated code
+src/generated/
+
+
+# local database backups (may contain business data)
+backups/
+
+# test output
+test-results/
+playwright-report/

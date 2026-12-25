@@ -141,3 +141,13 @@ The **"Yaana priority" column above is superseded** by the owner's 20-feature sc
 `PRODUCT_REQUIREMENTS.md` §2; everything else is in `DEVELOPMENT_ROADMAP.md` → Future features.
 Notable changes vs the column above: POS billing, barcode generation/scanning and label printing moved **into** MVP;
 estimates, party-wise prices, multi-business, custom/extra roles, GSTR files, journals and offline moved **out**.
+
+## Additions approved 2026-12-25 (D-028, `PRICING_ANALYTICS_PLAN.md`)
+| Feature | Label | Phase |
+|---|---|---|
+| Optional MRP on product and label | P (approved) | 6 (new migration) |
+| Margin preview on product page (Admin) | P (approved) | 6 |
+| "Print new labels" reminder after a price change | P (approved) | 6 |
+| Margin % on gross profit reports | P (approved) | 7 |
+| Monthly Best sellers (value / quantity / gross profit), Admin only | P (approved) | 7 |
+Phase numbers follow the simplified roadmap (D-029). Left out on purpose: dashboard best sellers, month comparison, price suggestions, markup %.

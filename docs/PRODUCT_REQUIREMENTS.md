@@ -37,11 +37,11 @@ Billing Staff see only today's sales they made and low stock.
 ### 2.2 Products (PRD) — core #2
 | ID | Requirement |
 |---|---|
-| PRD-01 | Fields: name, category, SKU, barcode, purchase price, selling price, GST rate, unit (PCS/KG/L/etc.), HSN (optional), opening stock, low-stock level, active yes/no |
+| PRD-01 | Fields: name, category, SKU, barcode, purchase price, selling price, MRP (optional; D-028), GST rate, unit (PCS/KG/L/etc.), HSN (optional), opening stock, low-stock level, active yes/no |
 | PRD-02 | Create, edit, deactivate (no delete once used in a bill) |
 | PRD-03 | Search by name/SKU/barcode; filter by category, low stock |
 | PRD-04 | Categories: simple list (add/rename) |
-| PRD-05 | Prices entered including or excluding GST (shop-wide setting, default: including) |
+| PRD-05 | Prices entered including or excluding GST (shop-wide setting, default: including). Locked once products exist (D-028) |
 | PRD-06 | Import/export products from Excel/CSV with an error report | 
 
 ### 2.3 Barcodes (BAR) — core #3, #4
@@ -50,7 +50,7 @@ Billing Staff see only today's sales they made and low stock.
 | BAR-01 | Scan with USB/Bluetooth barcode scanners (keyboard mode) in product search, POS and purchase screens |
 | BAR-02 | Scan with phone/tablet camera in the same screens |
 | BAR-03 | Generate a barcode for products without one (in-store EAN-13 starting with "2", unique in the shop — compact and readable by every scanner); keep existing EAN/UPC codes as-is |
-| BAR-04 | Print labels: choose products + quantity (default = stock received), label shows shop name, product name, price/MRP, barcode |
+| BAR-04 | Print labels: choose products + quantity (default = stock received), label shows shop name, product name, price, and MRP if the product has one, barcode |
 | BAR-05 | Label layouts: A4 sticker sheet (e.g. 65 or 24 per sheet) and thermal label roll (e.g. 50×25 mm, 38×25 mm) via the browser print dialog |
 
 ### 2.4 POS billing & invoices (BIL) — core #5, #6
@@ -63,9 +63,9 @@ Billing Staff see only today's sales they made and low stock.
 | BIL-05 | Item discount (₹ or %) and bill discount; round-off to nearest rupee shown separately |
 | BIL-06 | Payment at checkout: Cash / UPI / Card / Bank, split payment allowed, or "Credit" (customer pays later — customer required) |
 | BIL-07 | Invoice number auto-generated per financial year (e.g. `INV/26-27/0001`), never duplicated (enforced by the database) |
-| BIL-08 | Hold a bill (park it) and resume later; held bills have no number and no stock effect |
+| BIL-08 | Hold a bill (park it) and resume later; held bills have no number and no stock effect. A resumed bill keeps its original selling prices; stock and tax are checked again at checkout (D-028) |
 | BIL-09 | Finalised invoice: number assigned, stock reduced, payment recorded — all together or not at all |
-| BIL-10 | **Cancel** a finalised invoice (Admin only, reason required): keeps number, marked CANCELLED, stock and money reversed. Never permanently deleted (D-014) |
+| BIL-10 | **Cancel** a finalised invoice (Admin only, reason required): keeps number, marked CANCELLED, stock and money reversed. Never permanently deleted (D-014). Not possible once the bill has a return (D-028) |
 | BIL-11 | Invoice list: search by number/customer/phone, filter by date and status (Paid / Partly paid / Unpaid / Cancelled); reprint |
 | BIL-12 | Editing a finalised invoice is not allowed; correct by cancel + re-bill or by a return (keeps records clean) |
 
@@ -93,7 +93,7 @@ Billing Staff see only today's sales they made and low stock.
 ### 2.7 Purchases (PUR) — core #10
 | ID | Requirement |
 |---|---|
-| PUR-01 | Purchase entry: supplier, supplier bill no. & date, products (scan/search), qty, purchase price, GST rate |
+| PUR-01 | Purchase entry: supplier, supplier bill no. & date, products (scan/search), qty, purchase price, GST rate; optional tick "GST on this bill cannot be claimed back" (D-028, accountant to confirm) |
 | PUR-02 | Stock increases; product's average cost and last purchase price update |
 | PUR-03 | Payment now (full/partial) or later; supplier balance updates |
 | PUR-04 | Warning on duplicate supplier bill number for the same supplier |
@@ -137,22 +137,22 @@ Billing Staff see only today's sales they made and low stock.
 |---|---|
 | PNL-01 | For any date range: Net sales (excluding GST, after returns and discounts) − Cost of goods sold − Expenses = **Net profit** |
 | PNL-02 | Cost of goods sold uses the **moving average purchase cost** at the time of each sale (stored on the sale line, so later price changes don't rewrite history) |
-| PNL-03 | Gross profit per bill and per product (report) |
-| PNL-04 | Opening stock without a purchase price uses the product's purchase price field as its cost |
+| PNL-03 | Gross profit per bill and per product (report), with margin % (profit ÷ net sales); sales without a cost are flagged (D-028) |
+| PNL-04 | Opening stock without a purchase price uses the product's purchase price field as its cost. Also used as the cost of a sale when there is no average cost yet (D-028) |
 | PNL-05 | GST collected/paid is never counted as income or expense (see PNL-11 for unregistered shops) |
 | PNL-06 | Average purchase cost updates only when a purchase is **finalised** (also on opening stock, sales returns, cancellations, purchase returns as below) |
 | PNL-07 | Each finalised sale line stores its unit cost and total cost at the moment of sale; reports always use these stored values |
 | PNL-08 | Later purchases never change the cost or profit of earlier sales |
 | PNL-09 | Sales return / sale cancellation puts stock back at the **original sale line's cost**; purchase return / purchase cancellation removes stock at the **original purchase line's cost** |
 | PNL-10 | **Gross profit** = net sales − cost of goods sold − net stock-adjustment loss; **Net profit** = gross profit − expenses ± round-off. Shown as separate figures |
-| PNL-11 | Revenue and inventory cost exclude GST for GST-registered shops; for non-registered shops GST paid on purchases is part of cost (cannot be claimed back) — accountant to confirm |
+| PNL-11 | Revenue excludes GST, and inventory cost excludes GST that can be claimed back, for GST-registered shops; for non-registered shops GST paid on purchases is part of cost (cannot be claimed back) — accountant to confirm |
 | PNL-12 | Each stock movement can be posted only once per document line (database-enforced); cancelling twice is impossible |
 Behind the scenes every document posts balanced ledger entries so P&L and balances always agree (D-004). No journal screens.
 
 ### 2.13 Reports (RPT) — core #17 (all: date range, view on screen, Excel/CSV and PDF download)
 | ID | Report |
 |---|---|
-| RPT-01 | Sales report (bill-wise, item-wise, by payment mode, by staff) |
+| RPT-01 | Sales report (bill-wise, item-wise, by payment mode, by staff); item-wise report has a monthly Best sellers view (Admin only) ranked by sales value, quantity or gross profit (D-028) |
 | RPT-02 | Purchase report (bill-wise, supplier-wise) |
 | RPT-03 | Stock report (current stock, value, low stock) and stock movement |
 | RPT-04 | Outstanding report (customers / suppliers) |
@@ -198,6 +198,7 @@ Behind the scenes every document posts balanced ledger entries so P&L and balanc
 | Expenses | ✅ | ❌ |
 | Dashboard | Full | Own sales today + low stock |
 | Reports, profit & loss | ✅ | Own sales report only |
+| See purchase cost, stock value, profit and margin | ✅ | ❌ |
 | Settings, users, audit history | ✅ | ❌ |
 All checks run on the server, not only in the screen.
 

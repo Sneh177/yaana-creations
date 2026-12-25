@@ -65,5 +65,35 @@ Per HOSTING_AMPLIFY §8: database version; transaction with `FOR UPDATE` and a f
 20 parallel numbering transactions → 20 distinct numbers; Data API cannot read our tables; `db dump` restores into local
 PostgreSQL; cold-start time after 5 idle minutes recorded. Integration tests themselves run on local PostgreSQL.
 
+**Status (Phase 5):** the same checks are code in `src/server/services/system.ts` (`runSmokeTest`). They pass on local
+PostgreSQL 18 (`tests/integration/db.test.ts`) and on a database built from the SQL files only, as Amplify does (`tests/integration/amplify-style-db.test.ts`). On Amplify they run through the Admin-only
+`POST /api/admin/smoke-test` once the app is deployed — **not yet run: needs the owner's AWS account** (see HOSTING_AMPLIFY §8).
+
+## 5b. How to run the tests
+| Command | What |
+|---|---|
+| `npm test` | Unit + integration (Vitest). Integration tests migrate and wipe the separate `TEST_DATABASE_URL` database |
+| `npm run test:e2e` | Browser tests (Playwright, installed Microsoft Edge) against `npm run dev` and the seeded dev database |
+| `npm run db:backup` then `npm run db:restore-check -- backups/<file>.dump` | Backup + restore drill: restores into a throw-away database, compares every table's row count, drops it |
+| `npm run typecheck`, `npm run build` | Type check and production build |
+
+## 5c. Phase 5 verification record (2026-12-25)
+| Check | Phase 5 session | Independent retest (Swarm session, own clean copies + own PostgreSQL) |
+|---|---|---|
+| Unit + integration | 37/37 | 37/37 |
+| Browser (Edge) | 9/9 on dev server | 9/9 against the production build |
+| Typecheck, build | pass; clean copy without `.env` passes | pass; also with install scripts disabled |
+| DB built from SQL files only (Amplify-style) | dashboard + smoke test pass | dashboard 200 "Managed by host", smoke 4/4; old code 500 |
+| Open redirect | 12 unit cases + 3 browser cases | 8 hostile `next` values → /dashboard; `/products?page=2` kept |
+| Restore drill | pass (row counts) | — (value comparison is Phase 6.0 H5) |
+| Migrations | unchanged; `migrate status` up to date | unchanged since first snapshot |
+Known gaps (planned in `PHASE6_PLAN.md`): parallel-login and origin-check tests, value-level restore check, e2e against the
+production server for CSP/HSTS/Secure cookies, real AWS tests (Phase 9).
+
+## 5d. Parallel agents (Phase 6)
+Each module agent uses its own test database (`yaana_a_test`, `yaana_b_test`, `yaana_c_test`; names must end in `_test`) and its own
+dev-server port, so test runs cannot wipe each other. The integration lead runs the full suite before each step is called ready;
+the QA reviewer retests independently (each test must fail on the old code and pass on the new).
+
 ## 6. When tests run
 Unit + integration on every change (local, later CI); E2E before each milestone commit; manual checklist before go-live.

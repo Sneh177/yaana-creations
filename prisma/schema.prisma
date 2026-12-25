@@ -1,4 +1,4 @@
-// Yaana Creations — DRAFT database schema (Phase 3 design, not yet migrated).
+// Yaana Creations — database schema (designed in Phase 3, migrated in Phase 5: prisma/migrations).
 // Rules: money Decimal(14,2) · quantities Decimal(14,3) · unit costs Decimal(14,4) · never Float.
 // Every business-owned table carries businessId (one business per install today; expandable later — D-002).
 // Finalised documents are never deleted (D-014): no cascading deletes on financial tables.
@@ -6,6 +6,8 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  // .ts import extensions let plain Node (seed, scripts) run the generated client without a build step
+  importFileExtension = "ts"
 }
 
 datasource db {

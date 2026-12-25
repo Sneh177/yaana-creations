@@ -1,0 +1,78 @@
+/* Yaana Creations — design tokens (approved Phase 4, Direction B · Premium Brown, D-026).
+   Source of truth for colours, type and shape; mirrors design/prototypes/tokens.css. Contrast ratios: UI_UX_GUIDELINES §3. */
+@import 'tailwindcss';
+
+@theme {
+  --color-*: initial; /* only our palette — no stray Tailwind colours */
+  --color-white: #FFFFFF;
+  --color-transparent: transparent;
+
+  --color-brand-50: #FAF4EA;
+  --color-brand-100: #F3E7D3;
+  --color-brand-200: #E6D1AE;
+  --color-brand-300: #C5A572; /* muted gold — fills only, never text on white */
+  --color-brand-500: #9A6B35; /* primary buttons, active states (4.6:1 with white) */
+  --color-brand-600: #865A2B; /* links / brand text, button hover */
+  --color-brand-700: #6B4723;
+  --color-brand-800: #5A3C26;
+  --color-brand-900: #493322; /* deep brown — sidebar, payable box */
+
+  --color-bg: #FAF9F6;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #F5F3EE;
+  --color-surface-3: #EEEBE4;
+  --color-ink: #242424;
+  --color-ink-2: #6B6B73;
+  --color-ink-3: #8E8E96; /* placeholders / disabled only */
+  --color-line: #E8E4DD;
+  --color-line-strong: #9A9384; /* input borders — 3:1 */
+
+  /* on the deep-brown sidebar */
+  --color-side-ink: #EDE3D3;
+  --color-side-ink-2: #C9B89F;
+  --color-side-line: #5E4532;
+  --color-side-hover: #573D2A;
+  --color-side-active: #6A4B33;
+
+  --color-ok: #1E7A46;   --color-ok-bg: #E8F4EC;
+  --color-err: #B42318;  --color-err-bg: #FDECEA;
+  --color-warn: #8F5200; --color-warn-bg: #FDF2DF;
+  --color-info: #1D5FA8; --color-info-bg: #E8F0FA;
+
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --text-xs: 12px;  --text-xs--line-height: 16px;
+  --text-sm: 13px;  --text-sm--line-height: 18px;
+  --text-base: 14px; --text-base--line-height: 20px;
+  --text-md: 16px;  --text-md--line-height: 22px;
+  --text-lg: 20px;  --text-lg--line-height: 26px;
+  --text-xl: 24px;  --text-xl--line-height: 30px;
+  --text-pay: 38px; --text-pay--line-height: 42px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-pop: 0 10px 28px rgba(41, 28, 15, .14), 0 2px 6px rgba(41, 28, 15, .06);
+
+  --spacing-header: 60px;
+  --spacing-sidebar: 232px;
+  --spacing-rail: 68px;
+
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 860px;
+  --breakpoint-lg: 1100px;
+  --breakpoint-xl: 1280px;
+}
+
+@layer base {
+  html, body { height: 100%; }
+  body {
+    @apply bg-bg text-ink font-sans text-base antialiased;
+  }
+  :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+  ::placeholder { color: var(--color-ink-3); }
+  /* Money, quantities and bill numbers line up in columns */
+  .tnum { font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}

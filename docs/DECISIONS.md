@@ -111,3 +111,52 @@ Three directions prototyped (A Minimal Warm, B Premium Brown, C Modern Neutral) 
 **Recommended: Direction B + logo Concept 2 (Seal) + IBM Plex Sans.** Details: UI_UX_GUIDELINES.md, prototypes in
 `design/` (kept out of `src/`). **Owner approved Direction B + Seal + IBM Plex Sans on 2026-12-25.** Final kit:
 `design/brand/yaana-seal/` (outlined wordmark, SVG masters, PNGs, favicon, PWA icons). A and C stay as reference only.
+
+## D-027 · 2026-12-25 · Accepted (owner approved Phase 5 as a local foundation)
+Foundation choices made while building Phase 5:
+- **UI components:** our own small set (`src/components/ui`) on the Tailwind tokens from D-026, instead of shadcn/ui.
+  The approved design needs only buttons, fields, badges, panels, toasts and dialogs; the native `<dialog>` gives focus
+  trapping and Esc for free, so no Radix/shadcn packages are needed. Can be revisited if a complex widget needs it.
+- **Login:** our own (D-020) — scrypt password hashes, database sessions (only a SHA-256 of the cookie token is stored),
+  idle + 7-day expiry, rate limiting in the database. No auth framework.
+- **Local database:** a private PostgreSQL 18 cluster in `.devdb/` on port 5433 (`npm run db:local`), so the system
+  PostgreSQL service and Docker are not needed. App role `yaana` is not a superuser. Tests use a separate `yaana_test` database.
+- **Versions pinned exactly:** Next 16.5, React 19.3, Prisma 7.10, Tailwind 4.3, TypeScript 6.0, Vitest 5, Playwright 1.66
+  (browser tests use the installed Microsoft Edge — no browser download).
+- **Known `npm audit` warnings (accepted for now):** `better-auth` inside `@aws-amplifygen3/db-js` (we never use Amplify auth;
+  no fix released) and `effect` inside the Prisma CLI (development tool only; the fix needs Prisma 8). Recheck before go-live.
+
+## D-028 · 2026-12-25 · Accepted (owner)
+Pricing, margin and best-seller rules. Full rules and tests: PRICING_ANALYTICS_PLAN.md.
+- **Purchase cost** excludes GST that can be claimed back and includes GST that cannot (refines PNL-11).
+- **Cost of a sale:** moving average; if there is none, the product's purchase price; if that is also missing, the sale is
+  saved but flagged "Cost missing" and never shown as real profit.
+- **Margin %** (profit ÷ net sales) is shown, not markup %. Cost and profit are Admin only, enforced on the server.
+- **Held bills** keep their original selling price; stock and tax are checked again at checkout.
+- **"Prices include GST"** is locked once products exist.
+- **Best sellers** (monthly, Admin only) rank by sales value, quantity or gross profit.
+- **MRP** is an optional product field, added later through a new migration.
+- **Safeguards:** a bill with a return cannot be cancelled; a cancellation reverses sales and cost on the original bill date;
+  a full return equals the original bill exactly (round-off is stored on the return); past profit never changes.
+- **History protection:** the database refuses edits and deletes on stock movements, ledger entries and the audit log;
+  corrections use reversal or adjustment entries.
+- **Purchase-bill tick** "GST on this bill cannot be claimed back": approved, subject to accountant confirmation.
+
+## D-029 · 2026-12-25 · Accepted (owner)
+Roadmap simplified: the separate "Advanced features" phase is removed. Remaining phases: 6 Core features (starting with
+6.0 Foundation hardening), 7 Accounting, GST and reports, 8 QA, security and performance, 9 AWS deployment and final testing.
+Optional extras move to the Future backlog. Phase 5 is approved as a **local** foundation only; production readiness and
+real AWS Amplify compatibility are not approved until Phase 9 tests them on AWS.
+
+## D-030 · 2026-12-25 · Accepted (owner approved Phase 6 plan rev. 3)
+Phase 6 runs as **separate Claude Code sessions, each in its own git worktree** (Agent Teams is CLI-only; a second `next dev` in one
+folder refuses to start), coordinated by one **integration lead** (main session) that alone owns `prisma/schema.prisma`, every new
+migration, shared code and config, and shared docs; module agents own only their module folders, use their own `_test` database
+and port, and never commit. Requires a local Phase 5 commit by the owner first. Details: PHASE6_PLAN.md §0, §3.
+
+## D-031 · 2026-12-25 · Accepted (owner approved the proposed numbers)
+Login limits (SEC-04 said 5 per identifier and per IP; code used 20 per IP): 5 wrong passwords per username + IP, 20 per username
+from any IP, 30 per IP across usernames, each in 15 minutes. A successful sign-in resets the username-based counts only, never the
+per-IP count. With no trusted client IP (local now; Amplify until confirmed in Phase 9) only the per-username limit applies. Refused
+attempts are stored as refused and never counted. Trade-off: lower numbers stop guessing sooner but make deliberate lockout easier.
+Details: PHASE6_PLAN.md §1 (H1, H2) and §1d.

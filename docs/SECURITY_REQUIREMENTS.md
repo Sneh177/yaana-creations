@@ -12,7 +12,7 @@ Sales, purchase, stock and profit data; customer phone numbers/GSTINs; staff acc
 | SEC-01 | HTTPS everywhere | TLS at hosting/reverse proxy; HSTS header |
 | SEC-02 | Strong password storage | Node `crypto.scrypt`, random 16-byte salt, stored params; minimum 8 chars, block common passwords list (small built-in list) |
 | SEC-03 | Safe sessions | 32-byte random token, `HttpOnly; Secure; SameSite=Lax` cookie, only SHA-256 hash in DB; idle + absolute expiry; rotate on login; revoke all on password change/deactivation |
-| SEC-04 | Brute-force protection | 5 failed logins / 15 min per identifier and per IP → 15 min wait; generic error message |
+| SEC-04 | Brute-force protection | 5 failed logins / 15 min per identifier and per IP → 15 min wait; generic error message. **Being revised by D-031** (per username+IP / username / IP limits, resistant to deliberate lockout) in Phase 6.0 |
 | SEC-05 | Server-side authorization | `requireUser()` + `can()` in every Server Action and Route Handler; UI hiding is not security |
 | SEC-06 | Input validation | Zod schemas at every entry point; money/qty as strings → Decimal; length limits on all text |
 | SEC-07 | Injection safety | Prisma parameterised queries; the few raw SQL statements (`FOR UPDATE`, `UPDATE … RETURNING`) use tagged parameters only |

@@ -87,6 +87,13 @@ Deploy a tiny page that: prints `SELECT version()`; runs a transaction with `SEL
 violation (expect rollback); opens 20 parallel transactions on one number series (expect 20 distinct numbers); confirms the
 Data API cannot read our tables; runs `db dump` and restores it locally. Then delete the test tables.
 
+**Phase 5 status:** built and passing locally — `runSmokeTest` (version, rollback, 20-way `FOR UPDATE` locking, RLS on every
+table) behind Admin-only `POST /api/admin/smoke-test`; `db.ts` switches to the Amplify connector when `AMPLIFY_DATABASE_HOST`
+is set (connector loads and reports a clear error without AWS settings); `npm run amplify:migrations` copies Prisma SQL into
+`amplify/migrations/` (folder name to confirm on first deploy). **Not yet run on AWS** — needs the owner to create/sign in to
+an AWS account (free; MFA on the root user, a limited IAM user, AWS CLI) and approve the first deploy. Still to measure on
+AWS: PostgreSQL version, connection-token refresh after 1 h, cold start after 5 idle minutes, `db dump` + local restore.
+
 ## Sources (read 2026-12-25)
 - https://aws.amazon.com/amplify/pricing/
 - https://docs.aws.amazon.com/amplify/latest/userguide/pricing.html

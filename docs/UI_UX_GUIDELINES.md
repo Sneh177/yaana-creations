@@ -158,7 +158,7 @@ cash, split remaining, saving, failure, success, receipt preview (80 mm), WhatsA
 
 Answers in 5 seconds: how much did I sell, did I make money, who owes me, what must I reorder.
 Range: Today / 7 days / This month / custom. Profit figures exclude GST and say so. Gross profit = sales without GST −
-cost of goods sold (moving average, D-017); net = gross − expenses. Hourly chart shows future hours as empty, not zero.
+cost of goods sold (moving average, D-017) − net stock loss (PNL-10); net = gross − expenses. Hourly chart shows future hours as empty, not zero.
 No decorative charts; every number links to its list.
 
 ## 9. Components (design system)

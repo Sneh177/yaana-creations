@@ -2,11 +2,36 @@
 
 _Last updated: 2026-12-25_
 
-## Current phase
-Phase 0–1.1 approved and committed (`6ab3d71`).
-Phase 2 revised to the owner's simplified 20-feature scope — **approved and committed**.
-Changed: `PRODUCT_REQUIREMENTS.md`, `USER_WORKFLOWS.md`, `PROJECT_OVERVIEW.md`, `FEATURE_MATRIX.md` (MVP note),
-`DEVELOPMENT_ROADMAP.md` (phases + future features), `DECISIONS.md` (D-002…D-019), `CLAUDE.md`.
+## Now: Phase 5 approved (local foundation) · Phase 6 plan awaiting approval
+**Phase 5 — approved by the owner 2026-12-25 as a local application foundation.** Not production-ready; real AWS Amplify
+compatibility is not approved until Phase 9 tests it on AWS (D-029). The owner manages Git commits.
+- Built: Next.js 16 app (login, Direction B shell, permissions, empty dashboard, protected module routes), Seal branding, design
+  tokens and components, own auth (scrypt + DB sessions + rate limit), Prisma 7 migrations (25 tables + RLS lock-down) on a private
+  local PostgreSQL 18, backup + restore drill, Amplify connector path and smoke-test route.
+- Tests: 37 unit/integration + 9 browser — all pass; typecheck, production build and clean-copy build pass.
+- Independent review (Swarm session): 3 issues fixed and **independently retested — all pass**:
+  1. Dashboard/smoke test needed `_prisma_migrations` (absent on Amplify) → checked first; Amplify-style DB test added.
+  2. Clean checkout could not build → `postinstall`/`build` run `prisma generate`; config tolerates a missing URL.
+  3. Open redirect after sign-in → `src/lib/safe-next.ts`; unit + browser tests.
+  Swarm retest: SQL-only DB dashboard 200 + smoke 4/4 (old code 500); clean copy with no `.env` builds even with install scripts
+  off; 8 hostile `next` values end on /dashboard; vitest 37/37; browser 9/9 against the production build; migrations unchanged.
+- **Remaining issues** (none block local use; all scheduled in `PHASE6_PLAN.md`): 8 medium hardening items + first-Admin setup
+  (Phase 6.0), 15 low findings prioritised (§2: 10 in 6.0, rest Phase 8/9).
+- **AWS limitations:** nothing deployed; no AWS account/CLI yet. Untested on AWS: PostgreSQL version, token refresh after 1 h,
+  cold start, 7-day pause/resume, `db dump` restore, `X-Forwarded-For` and origin handling on the public domain. Basic is for
+  building and a pilot; Pro ($20/month) before daily shop use (D-025) — only with owner approval.
+
+## Pricing & analytics
+Pricing, margin and best-seller plan approved by the owner 2026-12-25 (D-028): `docs/PRICING_ANALYTICS_PLAN.md`. Not built; parts
+land in Phase 6 (MRP, margin preview, label reminder) and Phase 7 (margin %, best sellers), each after its own approval.
+Shared-doc edits from `PRICING_ANALYTICS_DOC_UPDATES.md` are applied (requirements, UI guidelines, decisions, roadmap, feature
+matrix, CLAUDE.md); the Swarm session deletes that file once the owner agrees.
+
+## Roadmap (simplified, D-029)
+Phase 6 Core features (6.0 hardening first) → 7 Accounting, GST & reports → 8 QA, security & performance → 9 AWS deployment &
+final testing. Optional extras in the Future backlog. **Next:** Phase 6 plan rev. 3 approved with D-030 and D-031 (2026-12-25). The owner makes the local Phase 5 commit;
+then Phase 6.0 Foundation Hardening only (H1–H9 + approved low fixes), verified independently by the Swarm QA session.
+Phase 6.1+ waits for 6.0 to pass QA and owner approval.
 
 ## Environment
 | Tool | Version | OK? |
@@ -14,8 +39,9 @@ Changed: `PRODUCT_REQUIREMENTS.md`, `USER_WORKFLOWS.md`, `PROJECT_OVERVIEW.md`, 
 | Node.js | 24.22.3 | OK |
 | npm / npx | 11.19.1 | OK |
 | Git | 2.52.0 | OK |
-| PostgreSQL (psql client) | 18.3 | OK (server/service not yet checked) |
-| Docker | 29.7.2 | Available (optional) |
+| PostgreSQL | 18.3 | OK — private dev cluster `.devdb/` on port 5433 (system service on 5432 untouched) |
+| Docker | 29.7.2 | Not needed (daemon not running) |
+| AWS CLI | — | Not installed (needed only for the Amplify deploy/smoke test) |
 | Claude Code | desktop session in this folder | OK; REA MCP tools verified |
 
 ## Decisions recorded from owner (2026-12-25)
@@ -58,4 +84,4 @@ Phase 4 — UI/UX design & branding: **approved by owner 2026-12-25 — Directio
 - `docs/UI_UX_GUIDELINES.md` — palette, type, icons, navigation, POS flow and shortcuts, components, responsive, a11y.
 - Tested in the browser: no console errors; POS scan/repeat/unknown/out-of-stock/hold-resume/credit/short cash/split/
   save failure/success/receipt; product form validation; layouts at 1440, 1024 and 390 px.
-- Next: Phase 5 (foundation) — **waits for owner approval to start**.
+- Phase 5 started on owner approval (see top).

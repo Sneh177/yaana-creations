@@ -12,12 +12,20 @@ never copy Ezo's source code, branding, names, images or text.
 
 ## Scope (owner, 2026-12-25): simple billing + stock for general retail — NOT an ERP
 MVP = the 20 core features in `docs/PRODUCT_REQUIREMENTS.md` §2. Two roles: Admin, Billing Staff. One business per
-installation (keep `businessId` for later). Anything else goes to `docs/DEVELOPMENT_ROADMAP.md` → Future features —
+installation (keep `businessId` for later). Anything else goes to `docs/DEVELOPMENT_ROADMAP.md` → Future backlog —
 do not build it. Keep complexity behind the scenes; screens stay simple.
 
 ## Stack
 Confirmed: Next.js (App Router) + TypeScript, PostgreSQL + Prisma. Other libraries only when a core feature needs them,
 chosen and justified in Phase 3 (D-019). One full-stack Next.js app; no separate backend service without approval.
+
+Code conventions (Phase 5, D-027): Next **16** — read `node_modules/next/dist/docs` before using an API; `src/proxy.ts`
+(not middleware); `cookies()`/`params` are async. Prisma **7** — client generated to `src/generated/prisma` (gitignored),
+config in `prisma.config.ts`, DB access only via `getDb()` in `src/server/db.ts`. Services in `src/server/services` take the
+Prisma client as an argument (testable). Permissions: `src/server/auth/permissions.ts`; pages use `requirePermission`,
+actions/APIs use `authorize`. Phase 6 with parallel sessions (own worktree each, D-030): only the integration lead edits `prisma/schema.prisma`, migrations and
+shared files (list in `docs/PHASE6_PLAN.md` §3); applied migrations are never edited — changes are new migrations. UI: own components in `src/components/ui` on tokens in `src/app/globals.css` (no shadcn).
+Local DB: `npm run db:local -- start` (port 5433). Tests: `npm test`, `npm run test:e2e`. Commands: README.md.
 
 ## Non-negotiable engineering rules
 - Money: never floating point. Store amounts as integer paise or Postgres `numeric` via Prisma `Decimal`; round once, at defined points.
@@ -27,7 +35,9 @@ chosen and justified in Phase 3 (D-019). One full-stack Next.js app; no separate
 - Stock is derived from an append-only stock-movement ledger; never edit stock counts directly.
 - All data access goes through the service layer with `businessId`; authorization (Admin / Billing Staff) is checked server-side.
 - Finalised invoices, purchases, returns and payments are never deleted or edited — cancel (Admin) or return instead.
-- Profit uses moving average cost captured on each sale line.
+- Profit uses moving average cost captured on each sale line; a missing cost is flagged, never treated as zero (D-028).
+- Cost, stock value, profit and margin are Admin only — left out of Billing Staff replies on the server (D-028).
+- Stock movements, ledger entries and the audit log are never updated or deleted; corrections are reversal/adjustment entries.
 - Audit log for financial create/update/delete/cancel.
 - Secrets only in `.env` (gitignored); commit `.env.example`.
 - GST/accounting rules must be validated against current Indian requirements before production.
@@ -70,3 +80,5 @@ Remove: `claude mcp remove rea -s local` (from this folder) and delete `D:\Tools
 | `docs/TECHNICAL_ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `API_SPECIFICATION.md`, `SECURITY_REQUIREMENTS.md`, `TESTING_STRATEGY.md`, `prisma/schema.prisma` | Phase 3 draft (D-020…D-025) |
 | `docs/HOSTING_AMPLIFY.md` | AWS Amplify Basic hosting/database evaluation (D-025) |
 | `docs/UI_UX_GUIDELINES.md`, `design/` | Phase 4 approved (D-026): build to Direction B; brand kit in `design/brand/yaana-seal/`; prototypes are reference only |
+| `docs/PRICING_ANALYTICS_PLAN.md` | approved plan (D-028): pricing, margin, barcode price, best sellers; built in Phases 6–7 |
+| `docs/PHASE6_PLAN.md` | Phase 6.0 hardening, low-priority backlog, parallel-session ownership, migrations, test gates (D-030, D-031 accepted) |
