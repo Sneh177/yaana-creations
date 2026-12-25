@@ -1,0 +1,61 @@
+{
+    "browser":  {
+                    "headless":  true,
+                    "executable_path":  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+                    "mode":  "launch"
+                },
+    "environment":  {
+                        "viewport":  {
+                                         "width":  1366,
+                                         "device_scale_factor":  1,
+                                         "height":  900
+                                     },
+                        "timezone":  "Asia/Kolkata",
+                        "service_workers":  "allow",
+                        "locale":  "en-IN"
+                    },
+    "actions":  [
+                    {
+                        "step_id":  "load",
+                        "duration_ms":  8000,
+                        "action":  "wait_for_timeout"
+                    },
+                    {
+                        "timeout_ms":  10000,
+                        "locator":  {
+                                        "role":  "button",
+                                        "name":  "GET OTP",
+                                        "kind":  "role"
+                                    },
+                        "step_id":  "empty-otp",
+                        "action":  "click"
+                    },
+                    {
+                        "step_id":  "after-click",
+                        "duration_ms":  2500,
+                        "action":  "wait_for_timeout"
+                    }
+                ],
+    "start_url":  {
+                      "url":  "https://app.ezoapps.com/"
+                  },
+    "capture":  {
+                    "after_each_step":  [
+                                            "screenshot",
+                                            "accessibility",
+                                            "url"
+                                        ],
+                    "events":  [
+                                   "console",
+                                   "page-errors",
+                                   "network",
+                                   "websockets",
+                                   "workers"
+                               ],
+                    "at_end":  [
+                                   "url",
+                                   "storage",
+                                   "dom"
+                               ]
+                }
+}

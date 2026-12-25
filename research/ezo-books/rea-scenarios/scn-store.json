@@ -1,0 +1,59 @@
+{
+    "browser":  {
+                    "headless":  true,
+                    "executable_path":  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+                    "mode":  "launch"
+                },
+    "environment":  {
+                        "viewport":  {
+                                         "width":  1366,
+                                         "device_scale_factor":  1,
+                                         "height":  900
+                                     },
+                        "timezone":  "Asia/Kolkata",
+                        "service_workers":  "allow",
+                        "locale":  "en-IN"
+                    },
+    "actions":  [
+                    {
+                        "step_id":  "load",
+                        "duration_ms":  5000,
+                        "action":  "wait_for_timeout"
+                    },
+                    {
+                        "destination":  {
+                                            "url":  "https://store.ezobooks.in/products/billing-accounting-app-subscription"
+                                        },
+                        "step_id":  "app-product",
+                        "wait_until":  "load",
+                        "action":  "goto"
+                    },
+                    {
+                        "step_id":  "settle",
+                        "duration_ms":  3000,
+                        "action":  "wait_for_timeout"
+                    }
+                ],
+    "start_url":  {
+                      "url":  "https://store.ezobooks.in/"
+                  },
+    "capture":  {
+                    "after_each_step":  [
+                                            "screenshot",
+                                            "accessibility",
+                                            "url"
+                                        ],
+                    "events":  [
+                                   "console",
+                                   "page-errors",
+                                   "network",
+                                   "websockets",
+                                   "workers"
+                               ],
+                    "at_end":  [
+                                   "url",
+                                   "storage",
+                                   "dom"
+                               ]
+                }
+}
