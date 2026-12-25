@@ -10,10 +10,14 @@ never copy Ezo's source code, branding, names, images or text.
 - Platform: responsive **web app only** (desktop, tablet, mobile browsers). No Android/iOS/React Native/Flutter/Electron/native apps.
 - Owner OS: Windows. Project root: `D:\Yaana-Creations`.
 
-## Planned stack (approved direction, not yet installed)
-Next.js (App Router) + TypeScript, Tailwind CSS + shadcn/ui, PostgreSQL + Prisma, Auth.js, Zod, React Hook Form,
-TanStack Table, Recharts, React PDF, next-intl, Vitest, Playwright. One full-stack Next.js app; no separate backend
-service without approval.
+## Scope (owner, 2026-12-25): simple billing + stock for general retail — NOT an ERP
+MVP = the 20 core features in `docs/PRODUCT_REQUIREMENTS.md` §2. Two roles: Admin, Billing Staff. One business per
+installation (keep `businessId` for later). Anything else goes to `docs/DEVELOPMENT_ROADMAP.md` → Future features —
+do not build it. Keep complexity behind the scenes; screens stay simple.
+
+## Stack
+Confirmed: Next.js (App Router) + TypeScript, PostgreSQL + Prisma. Other libraries only when a core feature needs them,
+chosen and justified in Phase 3 (D-019). One full-stack Next.js app; no separate backend service without approval.
 
 ## Non-negotiable engineering rules
 - Money: never floating point. Store amounts as integer paise or Postgres `numeric` via Prisma `Decimal`; round once, at defined points.
@@ -21,7 +25,9 @@ service without approval.
 - Invoice numbers are unique per business + series + financial year (DB unique constraint, not just app logic).
 - Idempotency keys on create-invoice / record-payment endpoints to stop double submits.
 - Stock is derived from an append-only stock-movement ledger; never edit stock counts directly.
-- Every query is scoped to the current business (tenant) on the server; authorization is checked server-side.
+- All data access goes through the service layer with `businessId`; authorization (Admin / Billing Staff) is checked server-side.
+- Finalised invoices, purchases, returns and payments are never deleted or edited — cancel (Admin) or return instead.
+- Profit uses moving average cost captured on each sale line.
 - Audit log for financial create/update/delete/cancel.
 - Secrets only in `.env` (gitignored); commit `.env.example`.
 - GST/accounting rules must be validated against current Indian requirements before production.
@@ -60,6 +66,6 @@ Remove: `claude mcp remove rea -s local` (from this folder) and delete `D:\Tools
 | `docs/FEATURE_MATRIX.md` | Verified/Inferred/Proposed features + MVP |
 | `docs/DECISIONS.md` | decision log (incl. pending decisions) |
 | `docs/DEVELOPMENT_ROADMAP.md` | phases and next-phase plan |
-| `docs/PROJECT_OVERVIEW.md`, `PRODUCT_REQUIREMENTS.md`, `USER_WORKFLOWS.md` | to write in Phase 2 |
+| `docs/PROJECT_OVERVIEW.md`, `PRODUCT_REQUIREMENTS.md`, `USER_WORKFLOWS.md` | Phase 2 (draft; requirement IDs like `BIL-05`, acceptance criteria `AC-xx`) |
 | `docs/TECHNICAL_ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `API_SPECIFICATION.md`, `SECURITY_REQUIREMENTS.md`, `TESTING_STRATEGY.md` | to write in Phase 3 |
 | `docs/UI_UX_GUIDELINES.md` | to write in Phase 4 |

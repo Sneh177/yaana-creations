@@ -1,4 +1,4 @@
-# Feature Matrix — Ezo Books (public evidence) vs Yaana Creations
+﻿# Feature Matrix — Ezo Books (public evidence) vs Yaana Creations
 
 Labels: **V** Verified (public evidence) · **I** Inferred (code identifier / screenshot / reasonable deduction) ·
 **NV** Not Verified (needs dashboard access) · **P** Proposed for Yaana (our own addition).
@@ -136,15 +136,8 @@ Phase 1.1 (REA) added no new functional modules; it added the platform rows mark
 | Bulk WhatsApp marketing, festival greetings | V/I | S3, S4 | Later |
 | Google My Business, AI marketing app | I/V | S4, S2 | Out of scope |
 
-## Recommended MVP (summary)
-1. Auth (email+password), business profile & settings, owner + staff roles, audit log — multi-tenant schema from day 1.
-2. Items: categories, units, HSN/SAC, GST rate, purchase/sale price, MRP, opening stock, min stock.
-3. Parties: customers & suppliers, GSTIN, addresses, opening balance, ledger.
-4. Sales invoice (GST & non-GST): numbering per series/FY, discounts, inclusive/exclusive tax, CGST/SGST/IGST, round-off,
-   drafts, cancel, credit note (sale return), payments (full/partial), A4 + thermal print, PDF, WhatsApp share.
-5. Purchase bill + supplier payments; automatic stock in/out; stock adjustments; stock movement history.
-6. Payments in/out, expenses, cash & bank accounts on a double-entry core.
-7. Dashboard: today/period sales, purchases, receivables, payables, low stock, recent transactions.
-8. Reports: sales, purchases, stock summary, party outstanding, day book, HSN summary; CSV/Excel export.
-9. Platform (from Phase 1.1): route-guard middleware, terms acceptance record, installable PWA manifest,
-   error monitoring hook, per-module code splitting.
+## MVP (revised 2026-12-25 — owner's simplified scope)
+The **"Yaana priority" column above is superseded** by the owner's 20-feature scope. Authoritative MVP list:
+`PRODUCT_REQUIREMENTS.md` §2; everything else is in `DEVELOPMENT_ROADMAP.md` → Future features.
+Notable changes vs the column above: POS billing, barcode generation/scanning and label printing moved **into** MVP;
+estimates, party-wise prices, multi-business, custom/extra roles, GSTR files, journals and offline moved **out**.

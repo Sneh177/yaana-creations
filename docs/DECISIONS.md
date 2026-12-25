@@ -5,54 +5,70 @@ Format: ID · date · status (Accepted / Proposed / Pending owner) · decision �
 ## D-001 · 2026-12-25 · Accepted
 Single full-stack Next.js app at `D:\Yaana-Creations`, local Git only (no remote yet). — Owner's instruction.
 
-## D-002 · 2026-12-25 · Proposed — needs owner approval
-**Multi-tenant from day one (shared database, `businessId` on every business table).**
-- Single-business: simpler queries, no tenant checks; but adding a second business later means a painful migration.
-- Multi-tenant (shared DB + tenant column): one deployment serves many businesses; small extra cost now
-  (every query filtered by `businessId`, enforced in one data-access layer + tests). Ezo itself sells "extra profiles",
-  so users expect several businesses per login.
-- Separate DB per tenant: strongest isolation, but heavy ops; not needed now.
-Recommendation: shared DB + `businessId`, enforced centrally; Postgres Row-Level Security as a later hardening step.
+## D-002 · 2026-12-25 · Accepted (revised by owner: "ready for future expansion without building SaaS now")
+**One business per installation in the MVP.** No multi-business switching, sign-up for other businesses or subscriptions.
+Records still carry a `businessId` and all data access goes through one service layer, so multi-business can be added
+later without rewriting tables or queries. (Earlier proposal: full multi-tenant from day one — dropped as unnecessary now.)
 
-## D-003 · 2026-12-25 · Proposed
-Money stored as Postgres `numeric(14,2)` (Prisma `Decimal`, decimal.js in code); quantities `numeric(14,3)`.
-Never JS `number` for money. Tax computed per line, rounded to 2 decimals per line, invoice round-off to nearest rupee optional.
+## D-003 · 2026-12-25 · Accepted (owner: "maintain accurate monetary calculations")
+Money stored as Postgres `numeric(14,2)` (Prisma `Decimal`, decimal library in code); quantities `numeric(14,3)`.
+Never JS `number` for money. Tax per line rounded to paisa; bill round-off to nearest rupee as a separate line.
 
-## D-004 · 2026-12-25 · Proposed
-Double-entry accounting core: every sale/purchase/payment/expense posts balanced ledger lines internally, even though the
-MVP UI is simple. This makes P&L, party ledgers and balance sheet correct later without re-work.
+## D-004 · 2026-12-25 · Accepted (owner: "appropriate accounting records… complexity behind the scenes")
+Every sale, purchase, return, payment and expense posts balanced ledger entries internally. No accounting screens
+(journals, chart of accounts) in the MVP; ledger powers balances, outstanding and profit & loss.
 
-## D-005 · 2026-12-25 · Proposed
-Online-only for MVP (no offline mode). Ezo appears offline-first (IndexedDB), but offline sync with stock and invoice
-numbering is complex. Revisit after MVP; a PWA "read-only offline" mode is a cheaper middle step.
+## D-005 · 2026-12-25 · Accepted
+Online-only MVP (no offline mode); installable PWA. Offline is a future feature.
 
-## D-006 · 2026-12-25 · Proposed
-MVP login with email + password (Auth.js credentials, hashed with argon2/bcrypt). Mobile OTP needs a paid SMS provider
-(DLT registration in India) → v1.1.
+## D-006 · 2026-12-25 · Accepted
+Login with email/username + password (hashed). Mobile OTP / Google login are future features.
 
-## D-007 · 2026-12-25 · Proposed
-Printing: MVP uses browser print with dedicated A4 and 58/80 mm thermal CSS layouts + server-generated PDF.
-Direct ESC/POS (Web Bluetooth/WebUSB) later, after testing on real printers.
+## D-007 · 2026-12-25 · Accepted
+Printing via the browser print dialog with dedicated layouts: thermal 58/80 mm receipts, A4 invoices, A4 sticker
+sheets and thermal label rolls for barcodes; server-generated PDF for download/WhatsApp. Direct ESC/POS later.
 
 ## D-008 · 2026-12-25 · Accepted (owner: "Install REA project-only")
 Node.js upgraded 24.12.0 → 24.22.3 (same major, winget). REA 7.2.0 installed in `D:\Tools\rea` (pinned) and registered
-with `claude mcp add --scope local` from this folder — not via `rea setup`, which only writes the global
-`mcpServers.rea` + global skill. Result: REA is available only in this project; the REA skill is not installed.
-
-## D-010 · 2026-12-25 · Accepted (owner approved Phase 1.1 REA investigation)
-REA used on public, logged-out pages of store.ezobooks.in and app.ezoapps.com. Raw evidence kept in gitignored
-`research/**/raw/`; summaries, screenshots and reproducible scenarios in `research/`.
-
-## D-011 · 2026-12-25 · Proposed — needs owner decision
-**Stop automated access to Ezo properties.** Ezo's terms (ezoapps.com/tnc §1(c), §1(e)) prohibit automated access and
-copying/imitation. REA adds nothing more without a login anyway. Any further research = manual, human-driven, and with
-the owner's own licence if ever bought. Yaana stays an independent implementation (no Ezo code, text, images, layouts,
-names). Owner may want a quick legal opinion before launch.
-
-## D-012 · 2026-12-25 · Proposed
-Adopt platform patterns seen in Phase 1.1 that are standard good practice: route-guard middleware, per-module code
-splitting (App Router default), installable PWA manifest (no offline in MVP), error monitoring with PII scrubbing,
-terms-acceptance record at sign-up. Google sign-in and mobile OTP → v1.1.
+with `claude mcp add --scope local` from this folder. REA is available only in this project; the REA skill is not installed.
 
 ## D-009 · 2026-12-25 · Pending owner
-Brand colours, typography, logo — to discuss in Phase 4. We will not reuse Ezo's purple palette or layouts.
+Brand colours, typography, logo — to discuss in Phase 4. We will not reuse Ezo's palette or layouts.
+
+## D-010 · 2026-12-25 · Accepted
+REA used on public, logged-out pages of store.ezobooks.in and app.ezoapps.com (Phase 1.1). Raw evidence gitignored.
+
+## D-011 · 2026-12-25 · Accepted (owner: "Stop automated Ezo research")
+No further automated access to Ezo properties (their terms prohibit it). Yaana stays an independent implementation:
+no Ezo code, text, images, layouts or names. A quick legal opinion before launch is advisable.
+
+## D-012 · 2026-12-25 · Accepted (reduced)
+Keep only the standard patterns the MVP needs: logged-out redirect (route guard), per-page code splitting (Next.js default),
+installable PWA manifest, error logging without personal data.
+
+## D-013 · 2026-12-25 · Accepted (owner: "basic email for password resets and account management")
+Transactional email for password reset and account emails only. Provider chosen in Phase 3 (SMTP or a low-cost service).
+
+## D-014 · 2026-12-25 · Accepted (owner: "finalized invoices must not be permanently deleted")
+Finalised invoices, purchases, returns and payments are never permanently deleted. Mistakes are corrected by
+**cancel** (Admin, reason, number kept, effects reversed) or by a **return**. Finalised invoices are not edited (simpler
+and audit-proof). Held/parked bills can be discarded.
+
+## D-015 · 2026-12-25 · Accepted (owner: "Admin and Billing Staff only")
+Two roles: Admin and Billing Staff (matrix in PRODUCT_REQUIREMENTS §3). More roles are a future feature.
+
+## D-016 · 2026-12-25 · Accepted (owner)
+Target users: general retail businesses. No specific thermal printer model yet → support 58 mm and 80 mm through the
+browser print dialog and test on at least one common ESC/POS printer before launch.
+
+## D-017 · 2026-12-25 · Accepted (owner)
+Profit uses **moving average purchase cost**, captured on each sale line at the time of sale (history never changes when
+later purchases change the average). Simple, standard for retail, and easy to explain.
+
+## D-018 · 2026-12-25 · Accepted (owner: CA availability not confirmed)
+Use documented GST/accounting defaults (PRODUCT_REQUIREMENTS §6), keep them isolated/configurable, and label GST
+reports "verify with your accountant" until a CA reviews them.
+
+## D-019 · 2026-12-25 · Accepted (owner)
+Stack confirmed: Next.js, TypeScript, PostgreSQL, Prisma. All other libraries (UI kit, auth, PDF, barcode, Excel) are
+chosen in Phase 3 only if a core feature needs them, with the reason recorded.
