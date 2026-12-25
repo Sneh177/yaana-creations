@@ -2,7 +2,10 @@
 
 Billing and stock web app for Indian retail shops (GST and non-GST).
 
-**Status:** Phase 5 — application foundation. See `docs/PROJECT_STATUS.md`.
+**Status:** Phase 5 — application foundation (local). See `docs/PROJECT_STATUS.md`.
+
+**Repository:** https://github.com/Sneh177/yaana-creations (public, branch `main`).
+Clone: `git clone https://github.com/Sneh177/yaana-creations.git`
 
 ## Stack
 Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · PostgreSQL 18 · Prisma 7 · Zod · Lucide icons · Vitest · Playwright.

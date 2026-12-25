@@ -19,8 +19,9 @@ Rules followed: no login, no OTP request, no protected resource, no private data
 | 5 | `capture-browser-scenario` mobile 390×844 | app | Same flow, responsive layout captured | `raw/app-mobile-scenario` |
 | 6 | `capture-browser-scenario` desktop: home → app-subscription product page | store | ~650 requests, 27 third-party hosts | `raw/store-scenario` |
 
-Screenshots: `research/screenshots/app-*.png`, `store-*.png`. Step summaries incl. accessibility trees:
-`research/ezo-books/rea-scenario-summary.json`. Reproducible inputs: `research/ezo-books/rea-scenarios/`.
+Screenshots (`research/screenshots/app-*.png`, `store-*.png`) and step summaries incl. accessibility trees
+(`research/ezo-books/rea-scenario-summary.json`) are kept privately, not in the public repository (D-032).
+Reproducible inputs: `research/ezo-books/rea-scenarios/`.
 Supplementary browser checks (Claude browser pane): deep-link redirect, manifest, IndexedDB names, terms page.
 
 ## 3. New findings (app.ezoapps.com)

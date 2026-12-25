@@ -42,3 +42,13 @@ backups/
 # test output
 test-results/
 playwright-report/
+
+# restricted third-party research material: never commit (kept privately in D:\Yaana-Creations-private)
+research/screenshots/*
+!research/screenshots/.gitkeep
+research/**/*.png
+research/**/*.jpg
+research/**/*.jpeg
+research/**/*.webp
+research/**/rea-scenario-summary*.json
+research/**/*-summary.json

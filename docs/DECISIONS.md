@@ -160,3 +160,10 @@ from any IP, 30 per IP across usernames, each in 15 minutes. A successful sign-i
 per-IP count. With no trusted client IP (local now; Amplify until confirmed in Phase 9) only the per-username limit applies. Refused
 attempts are stored as refused and never counted. Trade-off: lower numbers stop guessing sooner but make deliberate lockout easier.
 Details: PHASE6_PLAN.md §1 (H1, H2) and §1d.
+
+## D-032 · 2026-12-25 · Accepted (owner)
+Public GitHub repository https://github.com/Sneh177/yaana-creations (public by the owner's choice), branch `main`. Before the first
+push the local history was rewritten (nothing had been published): the 9 Ezo screenshots and `rea-scenario-summary.json` (captured
+Ezo page text) were removed from every commit, and author/committer email changed to the owner's GitHub no-reply address. All five
+commits, messages, dates and application code kept. Originals and a full pre-rewrite Git bundle are kept privately in
+`D:\Yaana-Creations-private` (never uploaded). `.gitignore` blocks research images and summaries. No force pushes.

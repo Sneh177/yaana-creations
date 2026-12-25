@@ -21,10 +21,10 @@ All accessed 2026-12-25, logged out, read-only. Codes are used in `FEATURE_MATRI
 ## Evidence files
 | Path | Content | In Git? |
 |---|---|---|
-| `research/screenshots/app-*.png` | REA screenshots of the app login (desktop, mobile) | yes (pending owner OK) |
-| `research/screenshots/store-*.png` | REA screenshots of the store (contain Ezo branding/images — internal reference only) | yes (pending owner OK) |
-| `research/ezo-books/rea-scenario-summary.json` | Per-step URLs, accessibility trees, request hosts, console | yes |
+| `research/screenshots/app-*.png` | REA screenshots of the app login (desktop, mobile) | **no** — kept privately outside the repository (`D:\Yaana-Creations-private\research-ezo\`); never committed (D-032) |
+| `research/screenshots/store-*.png` | REA screenshots of the store (contain Ezo branding/images — internal reference only) | **no** — kept privately outside the repository (`D:\Yaana-Creations-private\research-ezo\`); never committed (D-032) |
+| `research/ezo-books/rea-scenario-summary.json` | Per-step URLs, accessibility trees, request hosts, console | **no** — kept privately outside the repository (`D:\Yaana-Creations-private\research-ezo\`); never committed (D-032) |
 | `research/ezo-books/rea-scenarios/` | Scenario JSON + helper scripts to reproduce | yes |
-| `research/ezo-books/raw/` | Full REA evidence bundles | no (gitignored) |
+| `research/ezo-books/raw/` | Full REA evidence bundles | no (gitignored; private copy as above) |
 
 Not used: Android/iOS apps (out of scope), any authenticated page, any paid resource.

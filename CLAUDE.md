@@ -48,7 +48,9 @@ Local DB: `npm run db:local -- start` (port 5433). Tests: `npm test`, `npm run t
 3. No unnecessary packages. No mock data in place of real backend; label any demo/seed data clearly.
 4. Do not claim a feature done until it is tested. Fix errors before moving on.
 5. Keep docs current (`docs/PROJECT_STATUS.md` after every working session).
-6. Local Git commits after approved milestones. No remote repo/push without approval.
+6. Git: public repo https://github.com/Sneh177/yaana-creations (branch `main`, approved public, D-032). Commit/push only
+   with the owner's approval; never force push. This repo commits as `172357605+Sneh177@users.noreply.github.com` (local config).
+   Never commit Ezo screenshots, captured page text or raw research (gitignored; private copy in `D:\Yaana-Creations-private`).
 7. Do not finalize brand colours, typography or logo without discussing with the owner.
 8. Do not overwrite unrelated files or projects.
 

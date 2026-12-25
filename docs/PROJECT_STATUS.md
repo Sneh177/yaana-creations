@@ -21,6 +21,12 @@ compatibility is not approved until Phase 9 tests it on AWS (D-029). The owner m
   cold start, 7-day pause/resume, `db dump` restore, `X-Forwarded-For` and origin handling on the public domain. Basic is for
   building and a pilot; Pro ($20/month) before daily shop use (D-025) — only with owner approval.
 
+## Repository
+Public on GitHub: https://github.com/Sneh177/yaana-creations (branch `main`, D-032). History cleaned before the first push:
+Ezo screenshots and captured page text removed from all commits; commits use the GitHub no-reply email. New Phase 5 baseline
+commit: see `git log` (message "Phase 5: application foundation; Phase 6 plan rev. 3"). Private backup and research originals:
+`D:\Yaana-Creations-private` (not uploaded).
+
 ## Pricing & analytics
 Pricing, margin and best-seller plan approved by the owner 2026-12-25 (D-028): `docs/PRICING_ANALYTICS_PLAN.md`. Not built; parts
 land in Phase 6 (MRP, margin preview, label reminder) and Phase 7 (margin %, best sellers), each after its own approval.
