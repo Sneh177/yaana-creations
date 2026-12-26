@@ -84,6 +84,7 @@ Remove: `claude mcp remove rea -s local` (from this folder) and delete `D:\Tools
 | `docs/UI_UX_GUIDELINES.md`, `design/` | Phase 4 approved (D-026): build to Direction B; brand kit in `design/brand/yaana-seal/`; prototypes are reference only |
 | `docs/PRICING_ANALYTICS_PLAN.md` | approved plan (D-028): pricing, margin, barcode price, best sellers; built in Phases 6–7 |
 | `docs/PRODUCTION_SETUP.md`, `docs/PERFORMANCE_REPORT.md` | starting a real shop on an empty database (D-036, D-037); speed test results |
-| `docs/SHOP_LAPTOP.md` | running a real shop on one laptop: icon, automatic start, hourly backup (D-049) |
+| `docs/HOSTING_RENDER.md` | **current hosting**: Render Free + Neon Free, steps and live checks (D-052) |
+| `docs/SHOP_LAPTOP.md` | not used since D-052: running a real shop on one laptop (D-049) |
 | `docs/TEAM_PLAN.md` | **how Phases 6.1–7 are built**: ownership, contracts between modules, accounting model (D-033) |
 | `docs/PHASE6_PLAN.md` | Phase 6.0 hardening, low-priority backlog, parallel-session ownership, migrations, test gates (D-030, D-031 accepted) |

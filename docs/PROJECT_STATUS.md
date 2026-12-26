@@ -12,7 +12,7 @@ Committed locally on 2026-12-26 with the owner's approval, **not pushed**. Built
 - **Open:** the bill's web link works for customers only after hosting · owner's UPI ID, address and phone not entered · shop name on the logo
   ("Customs Clothes") differs from the shop name in Settings · Gujarati wording needs a native reader.
 
-- **Later on 2026-12-26:** own calendar in every date box (D-045) · all exports are themed Excel files (D-046) · dashboard and products layout fixed · WhatsApp auto-send by a linked phone (D-048, not tried with a real phone) · shop laptop setup with desktop icon, automatic start and hourly backup built (D-049, `SHOP_LAPTOP.md`), not yet installed on the shop laptop. Database: on the laptop, Neon was too slow and stays unused (D-051). One command makes the shop database or brings it back from a backup; rehearsed here.
+- **Later on 2026-12-26:** own calendar in every date box (D-045) · all exports are themed Excel files (D-046) · dashboard and products layout fixed · WhatsApp auto-send by a linked phone (D-048, not tried with a real phone) · shop laptop setup with desktop icon, automatic start and hourly backup built (D-049, `SHOP_LAPTOP.md`), not yet installed on the shop laptop. The laptop setup is not used: the owner chose Render Free + Neon Free in Singapore (D-052, `HOSTING_RENDER.md`). The project and a trial database are prepared, **not deployed yet**.
 
 ## Phase 8 (final QA) finished; waiting for the owner's review (2026-12-25)
 Team lead: the former QA ("Swarm") session (D-033). Phases 6.0 to 8 are built and tested on this computer. Committed locally on 2026-12-26 with the owner's approval, **not pushed**.

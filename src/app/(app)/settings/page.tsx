@@ -5,7 +5,7 @@ import { getSeries, getSettings, hasProducts, LABEL_LAYOUTS, listAccounts } from
 import { AccountsPanel } from './_components/accounts-panel';
 import { BillingForm, OtherForm, PrintingForm, SeriesPanel, ShopForm } from './_components/settings-forms';
 import { WhatsappPanel } from './_components/whatsapp-panel';
-import { getWhatsappStatus } from '@/server/services/whatsapp';
+import { autoSendAllowed, getWhatsappStatus } from '@/server/services/whatsapp';
 import { getTr, titled } from '@/i18n/server';
 
 export const generateMetadata = titled('Settings');
@@ -24,7 +24,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         {tab === 'billing' && <><BillingForm s={s} pricesLocked={await hasProducts(db, user.businessId)} /><SeriesPanel {...await getSeries(db, user.businessId)} /></>}
         {tab === 'printing' && <PrintingForm s={s} layouts={LABEL_LAYOUTS} />}
         {tab === 'accounts' && <AccountsPanel accounts={await listAccounts(db, user.businessId)} />}
-        {tab === 'other' && <><WhatsappPanel initial={await getWhatsappStatus(user.businessId)} /><OtherForm s={s} /></>}
+        {tab === 'other' && <>{autoSendAllowed() && <WhatsappPanel initial={await getWhatsappStatus(user.businessId)} />}<OtherForm s={s} /></>}
       </div>
     </div>
   );

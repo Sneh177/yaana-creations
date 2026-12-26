@@ -272,3 +272,9 @@ without payment details, so the app stays portable (plain Next.js + PostgreSQL).
 - `npm run db:local -- shop [backup file]` makes the shop database, empty or from a backup. Before, `db:production` stopped on a laptop database (its user may not create users).
 - `db:restore-check` and `db:backup` now use `BACKUP_DATABASE_URL` when it is set: the restricted site user may not make a database or read all of it.
 - The owner's Neon project stays, empty. Changing the code from afar does not need Neon; automatic updates are proposed, not built.
+
+## D-052 · 2026-12-26 · Decided by the owner: 100% cloud, Render Free + Neon Free in Singapore (replaces D-051)
+- No laptop hosting, local shop database or tunnel. No card, no cost. The laptop scripts stay in the project, unused.
+- WhatsApp auto-send is off there (`WA_AUTO_SEND=off`); the library is loaded only when it is used. Bills go out through `wa.me` with the bill link.
+- Measured here with the production build on Windows: 326 MB after seven pages, 365 MB with 30 PDFs (limit 512 MB). Render's 0.1 CPU was not imitated. Bill time from Render to Neon is not known yet.
+- Tests use the database `yaana_trial`; `neondb` stays empty for the real shop. Guide: `docs/HOSTING_RENDER.md`.

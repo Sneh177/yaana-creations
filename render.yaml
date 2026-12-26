@@ -1,0 +1,20 @@
+# Hosting on Render Free with the database on Neon Free, both in Singapore (docs/HOSTING_RENDER.md).
+# No secrets here: Render asks for the values marked "sync: false".
+services:
+  - type: web
+    name: yaana-creations
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node node_modules/next/dist/bin/next start
+    healthCheckPath: /api/health # does not touch the database, so Neon can rest
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL # the restricted site user from db:production, never the owner's address
+        sync: false
+      - key: SETUP_TOKEN # only until the first Admin exists
+        sync: false
+      - key: WA_AUTO_SEND
+        value: "off"

@@ -1,7 +1,7 @@
 import 'server-only';
 import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import makeWASocket, { Browsers, DisconnectReason, fetchLatestBaileysVersion, useMultiFileAuthState, type WASocket } from '@whiskeysockets/baileys';
+import type { WASocket } from '@whiskeysockets/baileys';
 import { toBuffer } from 'bwip-js/node';
 import { invoicePdf } from '@/components/print/invoice-pdf';
 import { shareText, waNumber } from '@/components/print/whatsapp';
@@ -33,6 +33,9 @@ interface WaSession {
 }
 
 const MIN_SEND_GAP_MS = 2500;
+
+/** Off on hosting without a disk (Render Free): the phone link would be lost at every restart. The till then opens WhatsApp with the message ready. */
+export const autoSendAllowed = () => process.env.WA_AUTO_SEND !== 'off';
 
 // Minimal pino-compatible silent logger so Baileys needs no extra logging package.
 const SILENT_LOGGER = {
@@ -85,6 +88,7 @@ function viewOf(s: WaSession): WaStateView {
 
 export async function connectWhatsapp(businessId: string): Promise<WaStateView> {
   const s = getSession(businessId);
+  if (!autoSendAllowed()) return viewOf(s);
   if (s.status === 'connected' && s.sock) return viewOf(s);
   if (s.connecting) {
     await s.connecting;
@@ -102,6 +106,7 @@ export async function connectWhatsapp(businessId: string): Promise<WaStateView> 
 
   s.connecting = (async () => {
     try {
+      const { default: makeWASocket, Browsers, DisconnectReason, fetchLatestBaileysVersion, useMultiFileAuthState } = await import('@whiskeysockets/baileys'); // only when used: it is large
       const { state, saveCreds } = await useMultiFileAuthState(authDir(businessId));
       let version: [number, number, number] | undefined;
       try {
