@@ -1,13 +1,13 @@
 'use client';
 // Add or edit a product (PRD-01, PRD-02) with the live margin preview (M8, Admin only — this drawer is never shown to staff).
-import { useState, type ComponentProps, type FormEvent } from 'react';
-import { Barcode, Camera } from 'lucide-react';
+import { useRef, useState, type ComponentProps, type FormEvent } from 'react';
+import { Barcode, Camera, Tag } from 'lucide-react';
 import { Alert, Button, Field, Input, Select } from '@/components/ui';
 import { parsePaise, parseQty, percent, plainPaise, plainQty, rupees } from '@/lib/money';
 import type { Result } from '@/server/errors';
 import { createProduct, issueBarcode, updateProduct } from '@/server/actions/products';
 import {
-  checkProduct, customerPays, EMPTY, GST_RATES, margin, unitCost, UNITS,
+  checkProduct, customerPays, EMPTY, GST_RATES, isRetailBarcode, margin, unitCost, UNITS,
   type Field as FieldName, type ProductView, type RawProduct, type ShopSettings,
 } from '../_lib/rules';
 import { CameraScan } from './camera-scan';
@@ -21,9 +21,9 @@ const toRaw = (p: ProductView): RawProduct => ({
 });
 
 const NEW = '+new';
-interface Props { product?: ProductView; barcode?: string; categories: string[]; shop: ShopSettings; onSave: (p: ProductView) => void; onClose: () => void }
+interface Props { product?: ProductView; barcode?: string; categories: string[]; shop: ShopSettings; onSave: (p: ProductView, print: boolean) => void; onPrint: (p: ProductView) => void; onClose: () => void }
 
-export function ProductDrawer({ product, barcode = '', categories, shop, onSave, onClose }: Props) {
+export function ProductDrawer({ product, barcode = '', categories, shop, onSave, onPrint, onClose }: Props) {
   const tr = useTr();
   const [start] = useState<RawProduct>(() => (product ? toRaw(product) : { ...EMPTY, barcode }));
   const [raw, setRaw] = useState(start);
@@ -33,6 +33,7 @@ export function ProductDrawer({ product, barcode = '', categories, shop, onSave,
   const [camera, setCamera] = useState(false), [newCategory, setNewCategory] = useState(false);
   const [picture, setPicture] = useState<Blob | null | undefined>(); // undefined: not touched, null: remove it
   const [id] = useState(() => product?.id ?? crypto.randomUUID()); // the same id on a retry, so nothing is added twice
+  const thenPrint = useRef(false); // labels show what is saved, so changes are saved first
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState('');
 
   const set = (f: FieldName, v: string) => { setRaw((r) => ({ ...r, [f]: v })); setErrors((e) => ({ ...e, [f]: undefined })); setAsk(null); setFailed(''); };
@@ -66,11 +67,12 @@ export function ProductDrawer({ product, barcode = '', categories, shop, onSave,
   function save(e?: FormEvent) {
     e?.preventDefault();
     if (busy) return;
+    if (e) thenPrint.current = false;
     // Stock is changed only through stock movements, so an existing product keeps its quantity.
     const { errors: found, values } = checkProduct(product ? { ...raw, stock: '' } : raw, []); // the server also looks for the same SKU or barcode
     if (show(found)) return;
     if (values.price === 0 && ask !== 'zero') { setAsk('zero'); return; }
-    void run(() => (product ? updateProduct : createProduct)({ id, raw, active }).then(withPicture), onSave);
+    void run(() => (product ? updateProduct : createProduct)({ id, raw, active }).then(withPicture), (p) => onSave(p, thenPrint.current));
   }
 
   const props = (f: FieldName) => ({ id: `p-${f}`, value: raw[f], 'aria-invalid': !!errors[f], 'aria-describedby': errors[f] ? `p-${f}-error` : undefined });
@@ -113,6 +115,8 @@ export function ProductDrawer({ product, barcode = '', categories, shop, onSave,
         </Field>
         {camera && <CameraScan onCode={(c) => { set('barcode', c); setCamera(false); }} />}
         <BarcodeImage code={raw.barcode.trim()} />
+        {isRetailBarcode(raw.barcode.trim()) && <Button className="justify-self-start" disabled={busy} onClick={() => { if (product && !dirty) return onPrint(product); thenPrint.current = true; save(); }}>
+          <Tag size={16} aria-hidden />{product && !dirty ? tr('Print labels') : tr('Save and print labels')}</Button>}
         <div className="grid grid-cols-2 items-start gap-4">
           <Field label={tr('SKU / item code')} optional htmlFor="p-sku" error={errors.sku}>{input('sku')}</Field>
           <Field label={tr('HSN code')} optional htmlFor="p-hsn" error={errors.hsn}>{input('hsn', { inputMode: 'numeric' })}</Field>

@@ -49,6 +49,21 @@ test('Hold, resume at the held price, and the payment keys', async ({ page }) =>
   await expect(search(page)).toBeFocused(); await page.keyboard.press('1'); await expect(page.getByRole('button', { name: 'Cash' })).toHaveAttribute('aria-pressed', 'true'); await finish(page);
 });
 
+test('UPI from the paper bill: printed before the customer pays, with the exact amount and no PAID stamp', async ({ page, context }) => {
+  const shop = await db.business.findFirstOrThrow({ where: { users: { some: { username: 'admin' } } }, select: { id: true, upiId: true } });
+  await db.business.update({ where: { id: shop.id }, data: { upiId: 'shop@okbank' } });
+  try {
+    const a = await product(1199); await open(page, 'admin'); await scan(page, a.barcode); await page.getByLabel('Mobile number').fill('9000000001'); await page.getByRole('button', { name: 'UPI' }).click(); await page.getByRole('button', { name: /^Finish/ }).click();
+    await page.getByRole('button', { name: 'Print bill first' }).click(); const tab = context.waitForEvent('page', (p) => p.url() === 'about:blank' || p.url().includes('/print/'));
+    await page.getByRole('button', { name: 'Sell anyway' }).click(); const paper = await tab;
+    await expect(page.getByText('Check that ₹1,199.00 has arrived')).toBeVisible(); await expect(paper).toHaveURL(/pay=1/);
+    await expect(paper.getByAltText('UPI code to pay ₹1,199.00')).toBeVisible(); await expect(paper.getByText('Scan to pay ₹1,199.00 by UPI')).toBeVisible(); await expect(paper.locator('.stamp')).toHaveCount(0);
+    expect(context.pages().filter((p) => /whatsapp|wa\.me/.test(p.url()))).toEqual([]); // that bill would say PAID
+    const id = /invoice\/([^?]+)/.exec(paper.url())![1]; await paper.goto(`/print/invoice/${id}?format=THERMAL_80`);
+    await expect(paper.locator('.stamp')).toBeVisible(); await expect(paper.getByAltText('UPI code to pay ₹1,199.00')).toBeVisible();
+  } finally { await db.business.update({ where: { id: shop.id }, data: { upiId: shop.upiId } }); }
+});
+
 test('A bill, then a return of one piece', async ({ page }) => {
   const a = await product(100); await open(page, 'admin'); await scan(page, a.barcode); await scan(page, a.barcode); await finish(page);
   await page.getByRole('link', { name: 'See the bill' }).click(); await expect(page.getByText('Cost missing')).toBeVisible(); await page.getByRole('link', { name: 'Return items' }).click();

@@ -65,7 +65,7 @@ function InvoicePdf({ d, qr }: { d: PrintDoc; qr: string | null }) {
       </View>
       <View wrap={false} style={[s.row, { marginTop: 10, gap: 24 }]}>
         <View style={{ flex: 1 }}>{d.due !== null && !!d.shop.bank && <><Text style={s.lab}>Bank details</Text><Text>{d.shop.bank}</Text></>}{d.due !== null && !!d.shop.upiId && !qr && <Text>UPI: {d.shop.upiId}</Text>}
-          {qr && <View style={{ marginTop: 4 }}><Image src={qr} style={{ width: 96, height: 96 }} /><Text style={{ fontSize: 8, fontWeight: 600 }}>{upiText(d.due!)}</Text><Text style={{ fontSize: 8 }}>{d.shop.upiId}</Text></View>}
+          {qr && <View style={{ marginTop: 4 }}><Image src={qr} style={{ width: 96, height: 96 }} /><Text style={{ fontSize: 8, fontWeight: 600 }}>{upiText(d, upiFor(d)!.amount)}</Text><Text style={{ fontSize: 8 }}>{d.shop.upiId}</Text></View>}
           {!!d.shop.footer && <><Text style={s.lab}>Terms</Text><Text>{d.shop.footer}</Text></>}</View>
         <View style={{ width: 200 }}><Text style={s.right}>For {d.shop.name}</Text><Text style={[s.right, { marginTop: 46 }]}>Authorised signature</Text></View>
       </View>

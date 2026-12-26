@@ -74,6 +74,34 @@ test('Admin adds a product: errors, margin, MRP warning, generated barcode', asy
   expect(errors).toEqual([]);
 });
 
+test('Labels are printed from the product window, always with the saved price', async ({ page }) => {
+  await open(page, 'admin', '/products');
+  const d = drawer(page), CUP = n('Cup');
+  await page.getByRole('button', { name: 'Add product' }).click();
+  await expect(d.getByRole('button', { name: /print labels/i })).toHaveCount(0); // no barcode yet
+  await d.getByLabel('Product name').fill(CUP);
+  await d.getByLabel('Purchase price (₹)').fill('40');
+  await d.getByLabel('Opening stock').fill('3');
+  await d.getByRole('button', { name: 'Generate' }).click();
+  await d.getByRole('button', { name: 'Save and print labels' }).click();
+  await expect(d.getByText('Enter the selling price')).toBeVisible(); // a mistake keeps the window open
+  await d.getByLabel('Selling price (₹)').fill('90');
+  await d.getByRole('button', { name: 'Save and print labels' }).click();
+  await expect(d.getByLabel(`Labels for ${CUP}`)).toHaveValue('3'); // one per piece
+  await d.getByRole('button', { name: 'Close' }).last().click();
+  await page.getByRole('button', { name: `Edit ${CUP}` }).click();
+  await expect(d.getByRole('button', { name: 'Print labels', exact: true })).toBeVisible();
+  await d.getByLabel('Selling price (₹)').fill('95');
+  await d.getByRole('button', { name: 'Save and print labels' }).click();
+  await expect(d.getByRole('button', { name: 'Print 3 labels' })).toBeEnabled();
+  await expect(page.frameLocator('iframe[title="Label preview"]').getByText('₹95.00').first()).toBeVisible();
+  await expect(page.getByText('Print new labels?')).toHaveCount(0);
+  await d.getByRole('button', { name: 'Close' }).last().click();
+  await page.getByRole('button', { name: `Edit ${CUP}` }).click();
+  await d.getByRole('button', { name: 'Print labels', exact: true }).click();
+  await expect(d.getByLabel(`Labels for ${CUP}`)).toBeVisible();
+});
+
 test('Price ₹0 is confirmed, and unsaved changes are not lost by accident', async ({ page }) => {
   await open(page, 'admin', '/products');
   await find(page, RUN);

@@ -2,7 +2,8 @@
 // It never deletes or changes data: a database that already has rows is refused before anything is touched.
 // The site gets its own restricted database user: it can read and write rows, but cannot switch off the history protection or drop or empty a table.
 // Usage: set PRODUCTION_DATABASE_URL (the owner of the database), then npm run db:production   (guide: docs/PRODUCTION_SETUP.md)
-// Later versions: npm run db:production -- --update   (database in use: only new migrations and the site user's rights)
+// Later versions: npm run db:production -- --update   (database in use: only new migrations and the database users' rights)
+// Backups: npm run db:production -- --backup-user   (makes the read-only user for ops/backup, or gives it a new password)
 import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { join } from 'node:path';
 import pg from 'pg';
 
 const stop = (m) => { console.error(`STOPPED: ${m}`); process.exit(1); };
-const update = process.argv.includes('--update');
+const backupUser = process.argv.includes('--backup-user'), update = backupUser || process.argv.includes('--update');
 const url = process.env.PRODUCTION_DATABASE_URL; // its own name, so the development database in .env can never be meant by accident
 if (!url) stop('PRODUCTION_DATABASE_URL is not set. Nothing was changed.');
 const where = (() => { try { const u = new URL(url); return `${u.pathname.slice(1)} on ${u.hostname}`; } catch { return stop('PRODUCTION_DATABASE_URL is not a valid address.'); } })();
@@ -41,14 +42,19 @@ catch (e) { stop(`the tables could not be created.\n${String(e.stderr || e.stdou
 
 // The site's own user. Policies are needed because row-level security is on for every table.
 const id = (n) => `"${n.replaceAll('"', '""')}"`, app = `${decodeURIComponent(new URL(url).pathname.slice(1)).slice(0, 50)}_app`, password = randomBytes(24).toString('hex');
+const copier = app.replace(/_app$/, '_backup'), copierPassword = randomBytes(24).toString('hex'); let made = false;
 try {
   const [found] = await query(`SELECT 1 FROM pg_roles WHERE rolname = '${app.replaceAll("'", "''")}'`);
-  if (update && !found) stop(`the site's database user ${app} does not exist.`);
+  const [saver] = await query(`SELECT 1 FROM pg_roles WHERE rolname = '${copier.replaceAll("'", "''")}'`);
+  made = !found; // after a restore into a new database project
   const list = await tables();
   await query(['BEGIN',
-    ...(update ? [] : [`${found ? 'ALTER' : 'CREATE'} ROLE ${id(app)} LOGIN PASSWORD '${password}'`, `CREATE SCHEMA IF NOT EXISTS yc_scratch`]), // yc_scratch: only for the hosting smoke test
+    ...(update && found ? [] : [`${found ? 'ALTER' : 'CREATE'} ROLE ${id(app)} LOGIN PASSWORD '${password}'`, `CREATE SCHEMA IF NOT EXISTS yc_scratch`]), // yc_scratch: only for the hosting smoke test
     `REVOKE CREATE ON SCHEMA public FROM PUBLIC`, `GRANT USAGE ON SCHEMA public TO ${id(app)}`, `GRANT USAGE, CREATE ON SCHEMA yc_scratch TO ${id(app)}`,
     ...list.flatMap((t) => [`GRANT SELECT, INSERT, UPDATE, DELETE ON public.${id(t.name)} TO ${id(app)}`, `DROP POLICY IF EXISTS yc_app ON public.${id(t.name)}`, `CREATE POLICY yc_app ON public.${id(t.name)} TO ${id(app)} USING (true) WITH CHECK (true)`]),
+    // the backup user reads every row and changes nothing
+    ...(backupUser || saver ? [...(backupUser ? [`${saver ? 'ALTER' : 'CREATE'} ROLE ${id(copier)} LOGIN PASSWORD '${copierPassword}'`] : []), `GRANT USAGE ON SCHEMA public TO ${id(copier)}`, `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${id(copier)}`, `GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO ${id(copier)}`,
+      ...list.flatMap((t) => [`DROP POLICY IF EXISTS yc_backup ON public.${id(t.name)}`, `CREATE POLICY yc_backup ON public.${id(t.name)} FOR SELECT TO ${id(copier)} USING (true)`])] : []),
     `GRANT SELECT ON public._prisma_migrations TO ${id(app)}`, `GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${id(app)}`, 'COMMIT'].join(';\n'));
 } catch (e) { stop(`the site's database user could not be prepared (${e.code ?? ''} ${e.message}). The address must be the database owner's, with the right to create users.`); }
 
@@ -67,8 +73,13 @@ const checks = [
 ];
 for (const [name, ok, detail] of checks) console.log(`${ok ? 'OK  ' : 'FAIL'}  ${name}${ok || !detail ? '' : `: ${detail}`}`);
 if (checks.some((c) => !c[1])) stop('do not use this database yet; see FAIL above.');
-if (update) { console.log('\nThe database is up to date. Now publish the new version.'); process.exit(0); }
-const site = new URL(url); site.username = encodeURIComponent(app); site.password = password;
+const address = (user, pass) => { const u = new URL(url); u.username = encodeURIComponent(user); u.password = pass; return u.href; }, site = { href: address(app, password) };
+if (update) {
+  if (made) console.log(`\nA new user was made for the site. Set this in the hosting settings (secret):\n     DATABASE_URL=${site.href}`);
+  if (backupUser) console.log(`\nRead-only address for the backup (secret):\n     BACKUP_URL=${address(copier, copierPassword)}`);
+  else console.log('\nThe database is up to date. Now publish the new version.');
+  process.exit(0);
+}
 console.log(`
 The database is ready and empty. Next:
   1. In the hosting settings set these two (secret: do not share them or save them in the project):

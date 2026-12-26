@@ -96,6 +96,7 @@ export function PosScreen({ products, heldCount, shop, userId, admin, canEditPri
   }
   function reset() { setCart(newCart()); setSel(null); setNotice(null); setOpen(null); setDone(null); focus(); }
   const setPay = (pay: Pay) => change((x) => ({ ...x, pay }));
+  const printFirst = useRef(false); // the customer pays from the paper bill
   const print = (id: string, auto: boolean) => window.open(`/print/invoice/${id}?format=${shop.format}${auto ? '&auto=1' : ''}`, '_blank');
 
   /** Runs one save. The bill stays on the screen unless the server says it is saved. */
@@ -143,15 +144,23 @@ export function PosScreen({ products, heldCount, shop, userId, admin, canEditPri
     if (working.current || !x.lines.length) return;
     if (settled.problem) return setNotice({ tone: 'warn', text: `${settled.problem}.` });
     if (badNumber(x)) return;
+    if (!o.paid) printFirst.current = false;
     if (settled.upi && !o.paid) return setOpen('upi');
+    const first = printFirst.current, upi = settled.upi;
     const phone = x.customer?.phone ?? x.buyer.phone;
     const hasMobile = Boolean(waNumber(phone));
-    const tab = !waConnected && hasMobile ? window.open('', '_blank') : null; // opened inside the click: browsers block a tab that opens after the save
-    if (tab) { tab.document.title = 'WhatsApp'; tab.document.body.textContent = tr('Saving bill…'); }
+    const tab = first || (!waConnected && hasMobile) ? window.open('', '_blank') : null; // opened inside the click: browsers block a tab that opens after the save
+    if (tab) { tab.document.title = first ? tr('Print') : 'WhatsApp'; tab.document.body.textContent = tr('Saving bill…'); }
     let saved = false;
     void save('finish', async () => { const r = await withBuyer(x); if (!r.ok) return r; return finishBill(billPayload(r.data, shop, settled, total)); }, (d) => {
       reset(); setDone({ ...d, phone });
       saved = true; // the next scan must not wait for WhatsApp
+      if (first) { // no WhatsApp yet: that bill says PAID
+        const url = `/print/invoice/${d.id}?format=${shop.format}&pay=1`;
+        if (tab && !tab.closed) { tab.opener = null; tab.location.replace(`${url}&auto=1`); }
+        setNotice({ tone: 'warn', text: `Check that ${rupees(upi)} has arrived before the customer leaves. Not paid? The Admin must cancel this bill.`, link: { href: url, label: 'Print the bill to pay again' } });
+        return router.refresh();
+      }
       if (waConnected && hasMobile) {
         void waSendBill({ invoiceId: d.id, phone, origin: window.location.origin }).then((r) => {
           if (r.ok && r.data.sent) toast({ tone: 'ok', message: 'Bill and PDF sent on WhatsApp.' });
@@ -330,7 +339,7 @@ export function PosScreen({ products, heldCount, shop, userId, admin, canEditPri
       {open === 'held' && <HeldDialog onOpen={resume} onClose={() => { setOpen(null); router.refresh(); }} />}
       {open === 'discount' && <BillDiscountDialog discount={c.billDiscount} onClose={() => setOpen(null)} onSave={(d) => { change((x) => ({ ...x, billDiscount: d })); setOpen(null); }} />}
       {open === 'keys' && <ShortcutsDialog onClose={() => setOpen(null)} />}
-      {open === 'upi' && <UpiDialog shop={shop} amount={settled.upi} onClose={() => setOpen(null)} onYes={() => finish({ paid: true })} />}
+      {open === 'upi' && <UpiDialog shop={shop} amount={settled.upi} onClose={() => setOpen(null)} onYes={() => { printFirst.current = false; finish({ paid: true }); }} onPrint={() => { printFirst.current = true; finish({ paid: true }); }} />}
       {open === 'clear' && <AskDialog title={tr('Clear this bill?')} yes={tr('Clear and start new')} no={tr('Keep the bill')} danger onYes={reset} onClose={() => setOpen(null)}>{c.heldId ? tr('Your changes are lost. The held bill stays in Held bills.') : tr('The items on the screen are removed. To keep them for later, press F6 (Hold) instead.')}</AskDialog>}
       {open === 'camera' && <Dialog open onClose={() => setOpen(null)} title={tr('Scan with the camera')}><CameraScan onCode={(code) => { setOpen(null); scanned(code); }} /></Dialog>}
       {open !== null && typeof open === 'object' && 'add' in open && <AddDialog product={open.add} onClose={() => setOpen(null)} onAdd={(qty, price) => { setOpen(null); add(open.add, { qty, price }); }} />}

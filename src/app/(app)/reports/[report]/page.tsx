@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Download, Printer } from 'lucide-react';
+import { ChevronDown, Download, Printer } from 'lucide-react';
 import { Alert, Button, buttonClass, ButtonLink, Input, PageHeader, Pager, Panel } from '@/components/ui';
 import { fmtDate, fmtDateTime, fmtMonth, ymd } from '@/lib/dates';
 import { requirePermission } from '@/server/auth/current-user';
@@ -10,6 +10,7 @@ import { isReport, PAGE_SIZE, readAsk, REPORTS, runReport } from '@/server/servi
 import { PrintNow } from '../_components/print-now';
 import { RangeBar, segment } from '../_components/range-bar';
 import { ReportTableView } from '../_components/report-table';
+import { SimpleProfit } from '../_components/simple-profit';
 import { getTr } from '@/i18n/server';
 
 type Props = { params: Promise<{ report: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -34,6 +35,17 @@ export default async function ReportPage({ params, searchParams }: Props) {
   const keep: Record<string, string> = d.period === 'range' ? { range: 'custom', from, to } : d.period === 'month' ? { month, by: ask.by } : {};
   const query = (more: Record<string, string> = {}) => new URLSearchParams({ ...keep, ...more }).toString();
   const period = d.period === 'now' ? tr(`As of ${fmtDateTime(new Date())}`) : d.period === 'month' ? fmtMonth(from) : from === to ? fmtDate(from) : tr(`${fmtDate(from)} to ${fmtDate(to)}`);
+
+  const simple = printing ? undefined : report.profit; // on paper: the full table
+  const tables = <>
+        {report.tables.map((t, i) => (
+          <Panel key={t.title ?? i} title={t.title && tr(t.title)}>
+            <ReportTableView table={t} label={tr(t.title ?? d.title)} />
+            {!printing && t.count > t.rows.length && <Pager page={ask.page} pageSize={PAGE_SIZE} total={t.count} path={path} params={keep} />}
+          </Panel>
+        ))}
+        {report.notes.length > 0 && <div className="grid gap-1 text-sm text-ink-2">{report.notes.map((n) => <p key={n}>{tr(n)}</p>)}</div>}
+  </>;
 
   return (
     <div className="mx-auto max-w-[1280px]">
@@ -62,13 +74,13 @@ export default async function ReportPage({ params, searchParams }: Props) {
       <div className="grid grid-cols-1 gap-4">
         {report.warnings.map((w) => <Alert key={w} tone="warn">{w}</Alert>)}
         {report.missingCost && <p className="text-sm print:hidden"><Link href="/products?show=nocost" className="font-medium text-brand-600 hover:underline">{tr('Show products without a cost')}</Link> {tr('and add their purchase price, so that the next sales have one.')}</p>}
-        {report.tables.map((t, i) => (
-          <Panel key={t.title ?? i} title={t.title && tr(t.title)}>
-            <ReportTableView table={t} label={tr(t.title ?? d.title)} />
-            {!printing && t.count > t.rows.length && <Pager page={ask.page} pageSize={PAGE_SIZE} total={t.count} path={path} params={keep} />}
-          </Panel>
-        ))}
-        {report.notes.length > 0 && <div className="grid gap-1 text-sm text-ink-2">{report.notes.map((n) => <p key={n}>{tr(n)}</p>)}</div>}
+        {simple ? <>
+          <SimpleProfit p={simple} />
+          <details className="group">
+            <summary className="flex h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 font-medium hover:bg-surface-2 [&::-webkit-details-marker]:hidden"><ChevronDown size={18} aria-hidden className="transition-transform group-open:rotate-180" />{tr('See all details')}</summary>
+            <div className="mt-4 grid gap-4">{tables}</div>
+          </details>
+        </> : tables}
       </div>
     </div>
   );

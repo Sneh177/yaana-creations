@@ -44,7 +44,8 @@ test('the period stays in the address, and the download asks for the same days',
   await expect(page).toHaveURL(/range=custom&from=2026-12-01&to=2026-12-05/);
   await expect(page.getByText('01 Dec 2026 to 05 Dec 2026')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Download Excel' })).toHaveAttribute('href', '/api/exports/profit-loss?range=custom&from=2026-12-01&to=2026-12-05');
-  await expect(page.getByRole('row', { name: /Net profit/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'How much you earned' })).toContainText(/You (earned|lost)/);
+  await page.getByText('See all details').click(); await expect(page.getByRole('row', { name: /Net profit/ })).toBeVisible();
 });
 
 test('Billing Staff: own sales only, on the page and in downloads (T28)', async ({ page, request }) => {
@@ -64,7 +65,7 @@ test('Billing Staff: own sales only, on the page and in downloads (T28)', async 
 
 for (const tag of ['', '@phone ']) test(`${tag}dashboard and reports fit the screen`, async ({ page }) => {
   await signIn(page, ADMIN);
-  for (const path of ['/dashboard', '/reports', '/reports/sales', '/reports/gst', '/reports/best-sellers']) {
+  for (const path of ['/dashboard', '/reports', '/reports/sales', '/reports/gst', '/reports/best-sellers', '/reports/profit-loss']) {
     await page.goto(path);
     expect(await page.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth), path).toBeLessThanOrEqual(0);
   }

@@ -1,7 +1,7 @@
 'use client';
 // Short tasks on the billing screen. Every dialog puts the cursor where the cashier continues, so Enter does the obvious thing.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
-import { Archive, Trash2 } from 'lucide-react';
+import { Archive, Printer, Trash2 } from 'lucide-react';
 import { Alert, Button, EmptyState, Field, Input, Kbd, Select, Skeleton } from '@/components/ui';
 import { Dialog } from '@/components/ui/overlays';
 import { PartyPicker } from '@/components/pickers';
@@ -25,9 +25,9 @@ function useFocus<T extends HTMLElement>(): RefObject<T | null> {
 }
 const OFFLINE = 'No connection. Please try again.';
 
-export function AskDialog({ title, children, yes, no = 'Go back', danger, onYes, onClose }: { title: string; children: ReactNode; yes: string; no?: string; danger?: boolean; onYes: () => void; onClose: () => void }) {
-  const ref = useFocus<HTMLButtonElement>();
-  return <Dialog open onClose={onClose} title={title} footer={<><Button onClick={onClose}>{no}</Button><Button ref={ref} variant={danger ? 'danger' : 'primary'} onClick={onYes}>{yes}</Button></>}><div className="grid gap-3 text-ink-2">{children}</div></Dialog>;
+export function AskDialog({ title, children, yes, no, extra, danger, onYes, onClose }: { title: string; children: ReactNode; yes: string; no?: string; extra?: ReactNode; danger?: boolean; onYes: () => void; onClose: () => void }) {
+  const ref = useFocus<HTMLButtonElement>(), tr = useTr();
+  return <Dialog open onClose={onClose} title={title} footer={<><Button onClick={onClose}>{no ?? tr('Go back')}</Button>{extra}<Button ref={ref} variant={danger ? 'danger' : 'primary'} onClick={onYes}>{yes}</Button></>}><div className="grid gap-3 text-ink-2">{children}</div></Dialog>;
 }
 
 export function ChangesDialog({ changes, onYes, onClose }: { changes: BillChange[]; onYes: () => void; onClose: () => void }) {
@@ -41,12 +41,13 @@ export function ChangesDialog({ changes, onYes, onClose }: { changes: BillChange
   );
 }
 
-export function UpiDialog({ shop, amount, onYes, onClose }: { shop: Shop; amount: number; onYes: () => void; onClose: () => void }) {
+export function UpiDialog({ shop, amount, onYes, onPrint, onClose }: { shop: Shop; amount: number; onYes: () => void; onPrint: () => void; onClose: () => void }) {
   const tr = useTr();
   return (
-    <AskDialog title={tr(`Take ${rupees(amount)} by UPI`)} yes={tr('Money received')} onYes={onYes} onClose={onClose}>
+    <AskDialog title={tr(`Take ${rupees(amount)} by UPI`)} yes={tr('Money received')} extra={shop.upiId && <Button onClick={onPrint}><Printer size={16} aria-hidden />{tr('Print bill first')}</Button>} onYes={onYes} onClose={onClose}>
       {shop.upiId ? <UpiQr upiId={shop.upiId} name={shop.name} amount={amount} note="Shop bill" /> : <Alert tone="info">{tr('Add your UPI ID in Settings to show a QR code here.')}</Alert>}
       <p>{tr('Press “Money received” only after you see the money in your UPI app.')}</p>
+      {shop.upiId && <p>{tr('To let the customer pay from the paper bill, press “Print bill first”.')}</p>}
     </AskDialog>
   );
 }

@@ -54,7 +54,7 @@ export function Dialog({ open, onClose, title, children, footer, size = 'md' }: 
         <button onClick={onClose} aria-label={tr('Close')} className="grid size-10 place-items-center rounded-md text-ink-2 hover:bg-surface-2"><X size={18} /></button>
       </header>
       <div className="px-5 py-4">{children}</div>
-      {footer && <footer className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</footer>}
+      {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{footer}</footer>}
     </dialog>
   );
 }

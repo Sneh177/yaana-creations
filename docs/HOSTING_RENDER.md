@@ -13,15 +13,31 @@
 2. Render → New → Blueprint → choose the repository. Do not add a card. Check: plan **Free**, region **Singapore**.
 3. Enter `DATABASE_URL` and `SETUP_TOKEN` from `.env.render` (private file on the developer's computer).
 4. After the first Admin exists, delete `SETUP_TOKEN` in Render → Environment.
-5. A ping service opens `https://<site>/api/health` every 10 minutes. It must be that address: it does not use the database, so Neon can rest.
+5. A ping service opens `https://<site>/api/health` every few minutes. It must be that address: it does not use the database, so Neon can rest.
 
-## Checks on the live site (not done yet)
-- [ ] `/api/health`, `/setup`, sign-in, a bill from start to end, its time over at least 10 bills, PDF, the shared bill link on a phone.
+## Checks on the live site (https://yaana-creations.onrender.com, trial database, 2026-12-26)
+Done from the owner's computer:
+- 10 bills in a row: 0.3 to 0.75 s each, the first 1.7 s. Sales, profit, cash and stock were right afterwards.
+- Pages 0.5 to 1.6 s. PDF about 1 s, the first after a start 4.3 s, the slowest of five at once 3.1 s. Excel export 0.3 s.
+- `/setup` closed itself after the first Admin. The shared bill link and its PDF open without sign-in; a wrong link gives 404.
+- Database checks on the live site passed (rollback, locking, row-level security); a POST from the site itself is accepted.
+
+Still open:
+- [ ] A bill and the shared link on a real phone, printing, the camera, a real WhatsApp message.
 - [ ] Memory in Render → Metrics while bills and PDFs are made.
-- [ ] A POST route from the site itself works (same-origin check needs the right `Host` header).
 - [ ] Which header holds the visitor's address; until then `TRUSTED_IP_HEADER` stays unset and only the per-username sign-in limit works.
 - [ ] First use after Neon slept.
 
+## Nightly backup (first run on GitHub passed on 2026-12-26, reported by the owner; first run by schedule not seen yet)
+Files in `ops/backup` are copied to a **private** GitHub repository `yaana-backups` (`backup.sh`, `README.md`, and `backup.yml` as `.github/workflows/backup.yml`).
+Never run it in this public repository: anyone could download the files with the customers' data.
+- The job reads with its own read-only database user (`npm run db:production -- --backup-user`), restores the file into a throw-away PostgreSQL, compares the counts and the accounts, and fails loudly. Files stay 180 days.
+- The one secret there is `BACKUP_URL` (private file `.env.backup`, now the **trial** database). Change it when the real shop starts.
+- Tried on 2026-12-26 from Windows on the live trial shop: 32 s, all counts matched. Recovery into an empty database, with a new site user, worked too. Steps: `ops/backup/README.md`.
+
+## Keeping it awake
+Waking took 33 s on 2026-12-26. UptimeRobot Free: every 5 minutes, commercial use allowed, no card. Monitor `https://yaana-creations.onrender.com/api/health` only.
+
 ## Limits
 - Render says free instances are not for production, may restart at any time, sleep after 15 minutes without use, and get 0.1 CPU and 512 MB.
-- **No automatic backup yet.** Neon Free goes back 6 hours only. A Neon backup needs its `pg_attver` lines removed before an ordinary PostgreSQL can restore it (D-050).
+- Neon Free goes back 6 hours only, so the nightly backup below is needed before real bills.

@@ -209,7 +209,7 @@ export interface Column { key: string; label: string; kind: Kind; sum?: boolean;
 export interface Row { cells: Record<string, Cell>; strong?: boolean; href?: string }
 export interface ReportTable { title?: string; cols: Column[]; rows: Row[]; foot: Row[]; count: number }
 /** missingCost: the profit in it is not final; the screen links to the products without a cost. */
-export interface Report { tables: ReportTable[]; warnings: string[]; notes: string[]; missingCost?: boolean }
+export interface Report { tables: ReportTable[]; warnings: string[]; notes: string[]; missingCost?: boolean; profit?: ProfitLoss }
 
 const text = (key: string, label: string, o: Partial<Column> = {}): Column => ({ key, label, kind: 'text', ...o });
 const money = (key: string, label: string, o: Partial<Column> = {}): Column => ({ key, label, kind: 'money', sum: true, ...o });
@@ -418,7 +418,7 @@ async function profitLossReport(a: Ask): Promise<Report> {
     ...p.expenses.map((e) => line(`Expense: ${e.name}`, 0 - e.amount)), line('Total expenses', 0 - p.expenseTotal, true), line('Round off', p.roundOff), line(part ? 'Net profit, incomplete' : 'Net profit', p.netProfit, true),
   ];
   return { ...only([fixedTable(undefined, lineCols, rows)], ['GST collected or paid is not counted as income or cost. Cost is the average cost on the day of each sale.'],
-    [...missingWarnings(p.missing), ...(agrees(p, ledger) ? [] : ['These figures do not match the account entries. Please tell your support person before using them.'])]), missingCost: part };
+    [...missingWarnings(p.missing), ...(agrees(p, ledger) ? [] : ['These figures do not match the account entries. Please tell your support person before using them.'])]), missingCost: part, profit: p };
 }
 
 const stockReport = async (a: Ask, where: Sql) => only([await list(a.db, { page: a.page, order: 'name, id', cols: [text('name', 'Product'), text('sku', 'SKU', { wide: true }), text('category', 'Category', { wide: true }), { ...qtyCol, label: 'In hand' }, text('unit', 'Unit'), { key: 'low', label: 'Alert at', kind: 'qty', wide: true }, { key: 'avg', label: 'Average cost', kind: 'cost', cost: true, wide: true }, money('value', 'Value', { cost: true })],

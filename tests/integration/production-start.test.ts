@@ -17,7 +17,7 @@ const ownerUrl = () => { const u = new URL(url); u.username = 'postgres'; u.pass
 const admin = async (sql: string) => { const c = new pg.Client({ connectionString: Object.assign(new URL(ownerUrl()), { pathname: '/postgres' }).href }); await c.connect(); await c.query(sql); await c.end(); };
 const run = (target?: string, ...args: string[]) => { const { PRODUCTION_DATABASE_URL: _, ...env } = process.env; const r = spawnSync('node', ['scripts/db-production.mjs', ...args], { encoding: 'utf8', env: { ...env, ...(target && { PRODUCTION_DATABASE_URL: target }) } }); return { code: r.status, out: r.stdout + r.stderr }; };
 beforeAll(() => admin(`CREATE DATABASE "${name}" OWNER "${base.username}"`));
-afterAll(async () => { await admin(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`); await admin(`DROP ROLE IF EXISTS "${name}_app"`); });
+afterAll(async () => { await admin(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`); await admin(`DROP ROLE IF EXISTS "${name}_app"`); await admin(`DROP ROLE IF EXISTS "${name}_backup"`); });
 
 describe('clean production start', () => {
   it('needs its own address: never falls back to the development database', () => { const r = run(); expect(r.code).toBe(1); expect(r.out).toContain('PRODUCTION_DATABASE_URL is not set'); });
@@ -42,6 +42,13 @@ describe('clean production start', () => {
       expect(await db.auditLog.count()).toBeGreaterThan(0);
     } finally { await db.$disconnect(); }
     const up = run(ownerUrl(), '--update'); expect(up.out).toContain('up to date'); expect(up.out).not.toContain('DATABASE_URL='); expect(up.code).toBe(0);
+    // the backup user (ops/backup) reads everything and changes nothing
+    const b = run(ownerUrl(), '--backup-user'); expect(b.code).toBe(0); expect(b.out).not.toContain('DATABASE_URL=');
+    const saver = new pg.Client({ connectionString: /BACKUP_URL=(\S+)/.exec(b.out)![1]! }); await saver.connect();
+    try {
+      for (const t of ['Business', 'User', 'AuditLog']) expect(Number((await saver.query(`SELECT count(*) FROM "${t}"`)).rows[0].count), t).toBeGreaterThan(0);
+      for (const sql of ['DELETE FROM "User"', `UPDATE "Business" SET name = 'x'`, 'CREATE TABLE public.x (id int)']) await expect(saver.query(sql), sql).rejects.toThrow('permission denied');
+    } finally { await saver.end(); }
     const again = run(ownerUrl()); expect(again.code).toBe(1); expect(again.out).toMatch(/already has data in: .*Business.*Nothing was changed/);
   }, 180_000); // runs the real command five times
 });

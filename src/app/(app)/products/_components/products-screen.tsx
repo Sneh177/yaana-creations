@@ -73,10 +73,10 @@ export function ProductsScreen({ rows, total, page, pageSize, filter, categories
     e.currentTarget.select(); // the next scan replaces this one
     void scanned(code);
   }
-  function saved(p: ProductView, old?: ProductView) {
+  function saved(p: ProductView, old: ProductView | undefined, print: boolean) {
     const label = (x: ProductView) => `${customerPays(x.price, x.gst, shop)} ${x.mrp}`;
-    if (old?.barcode && p.barcode && label(old) !== label(p)) setReprint((l) => [...l.filter((x) => x.id !== p.id), p]);
-    setOpen(null);
+    if (!print && old?.barcode && p.barcode && label(old) !== label(p)) setReprint((l) => [...l.filter((x) => x.id !== p.id), p]);
+    setOpen(print ? { kind: 'labels', products: [p] } : null);
     if (old) router.refresh(); else setFilter({ ...NO_FILTER, text: p.name, show: p.active ? 'active' : 'inactive' });
     toast({ tone: 'ok', message: `${p.name} ${old ? 'updated' : 'added'}` });
   }
@@ -167,7 +167,7 @@ export function ProductsScreen({ rows, total, page, pageSize, filter, categories
         </Panel>
       </div>
 
-      {open?.kind === 'product' && <ProductDrawer product={open.product} barcode={open.barcode} categories={categories.length ? categories.map((c) => c.name) : FIRST_CATEGORIES} shop={shop} onSave={(p) => saved(p, open.product)} onClose={close} />}
+      {open?.kind === 'product' && <ProductDrawer product={open.product} barcode={open.barcode} categories={categories.length ? categories.map((c) => c.name) : FIRST_CATEGORIES} shop={shop} onSave={(p, print) => saved(p, open.product, print)} onPrint={(p) => setOpen({ kind: 'labels', products: [p] })} onClose={close} />}
       {open?.kind === 'labels' && <LabelsDialog products={open.products} amounts={open.amounts} start={shop.labelLayout} shop={shop} onClose={close} />}
       {open?.kind === 'categories' && <CategoriesDialog categories={categories} onClose={() => setOpen(null)} />}
       {open?.kind === 'import' && <ImportDialog onClose={() => setOpen(null)} onImported={(n) => { setFilter(NO_FILTER); router.refresh(); setOpen(null); toast({ tone: 'ok', message: `${n} ${n === 1 ? 'product' : 'products'} added` }); }} />}

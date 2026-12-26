@@ -19,9 +19,13 @@ export function totalRows(d: PrintDoc): { label: string; amount: number }[] {
 export const priceNote = (d: PrintDoc) => (d.isGst && d.pricesIncludeTax !== null ? (d.pricesIncludeTax ? 'Prices include GST' : 'GST is added to the prices') : '');
 export const isBill = (d: PrintDoc) => d.title === 'Bill' || d.title === 'Tax Invoice';
 export const isPaid = (d: PrintDoc) => isBill(d) && d.due === 0 && d.settled.some((t) => t.label.startsWith('Paid'));
-/** The UPI code: the exact amount while money is due; on a bill paid by UPI the shop's code without an amount, so nobody pays twice by mistake. */
-export const upiFor = (d: PrintDoc) => (d.shop.upiId.trim() && d.due !== null && (d.due > 0 || (isPaid(d) && d.settled.some((t) => t.label === 'Paid by UPI'))) ? { upiId: d.shop.upiId, name: d.shop.name, amount: d.due, note: d.number } : null);
-export const upiText = (amount: number) => (amount ? `Scan to pay ${rupees(amount)} by UPI` : 'Paid by UPI. Our UPI code');
+/** Money taken by UPI on this bill. After a return the bill no longer says how it was paid, and this is 0. */
+const byUpi = (d: PrintDoc) => d.settled.find((t) => t.label === 'Paid by UPI')?.amount ?? 0;
+/** The UPI code always holds an amount: what is due, or on a bill settled by UPI that payment (owner, 2026-12-26: customers pay from the printed bill). */
+export const upiFor = (d: PrintDoc) => { const amount = d.due || (isPaid(d) ? byUpi(d) : 0); return d.shop.upiId.trim() && d.due !== null && amount > 0 ? { upiId: d.shop.upiId, name: d.shop.name, amount, note: d.number } : null; };
+export const upiText = (d: PrintDoc, amount: number) => (d.due ? `Scan to pay ${rupees(amount)} by UPI` : `UPI payment of ${rupees(amount)}`);
+/** The same bill as it is handed over before the customer scans: the UPI money is still to pay, so no PAID stamp. */
+export const beforeUpi = (d: PrintDoc): PrintDoc => (d.due === null || !byUpi(d) ? d : { ...d, due: d.due + byUpi(d), settled: d.settled.filter((t) => t.label !== 'Paid by UPI') });
 /** Wide capitals suit English only: joined letters in Gujarati and Hindi must stay together. */
 export const plainLatin = (s: string) => /^[\x20-\x7e’]*$/.test(s);
 export const HEART = 'M12 21S3 14.6 3 8.6C3 5.5 5.4 3.5 7.9 3.5c1.7 0 3.2.9 4.1 2.4.9-1.5 2.4-2.4 4.1-2.4 2.5 0 4.9 2 4.9 5.1C21 14.6 12 21 12 21z';
@@ -30,7 +34,7 @@ const Row = ({ label, children, className = '' }: { label: ReactNode; children: 
 // eslint-disable-next-line @next/next/no-img-element -- a data: address from the database
 const Logo = ({ shop }: { shop: PrintShop }) => (shop.logo ? <img src={shop.logo} alt="" className="logo" /> : null);
 // eslint-disable-next-line @next/next/no-img-element -- generated here
-const Qr = ({ doc }: { doc: PrintDoc }) => { const u = upiFor(doc); return u && <div className="keep"><img className="qr" src={upiQrSrc(u)} alt={u.amount ? `UPI code to pay ${rupees(u.amount)}` : 'UPI code of the shop'} /><p className="sub c"><b>{upiText(u.amount)}</b></p><p className="sub c">{u.upiId}</p></div>; };
+const Qr = ({ doc }: { doc: PrintDoc }) => { const u = upiFor(doc); return u && <div className="keep"><img className="qr" src={upiQrSrc(u)} alt={`UPI code to pay ${rupees(u.amount)}`} /><p className="sub c"><b>{upiText(doc, u.amount)}</b></p><p className="sub c">{u.upiId}</p></div>; };
 const ShopName = ({ name }: { name: string }) => <h1 className={plainLatin(name) ? 'caps' : ''}>{name}</h1>;
 const Stamp = () => <p className="stamp">PAID</p>;
 const Thanks = ({ d }: { d: PrintDoc }) => isBill(d) && !d.cancelled && <div className="thanks keep"><svg viewBox="0 0 24 24" aria-hidden><path d={HEART} /></svg><p className="big">THANK YOU</p><p>for shopping with us</p></div>;

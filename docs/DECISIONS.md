@@ -276,5 +276,11 @@ without payment details, so the app stays portable (plain Next.js + PostgreSQL).
 ## D-052 · 2026-12-26 · Decided by the owner: 100% cloud, Render Free + Neon Free in Singapore (replaces D-051)
 - No laptop hosting, local shop database or tunnel. No card, no cost. The laptop scripts stay in the project, unused.
 - WhatsApp auto-send is off there (`WA_AUTO_SEND=off`); the library is loaded only when it is used. Bills go out through `wa.me` with the bill link.
-- Measured here with the production build on Windows: 326 MB after seven pages, 365 MB with 30 PDFs (limit 512 MB). Render's 0.1 CPU was not imitated. Bill time from Render to Neon is not known yet.
+- Measured here with the production build on Windows: 326 MB after seven pages, 365 MB with 30 PDFs (limit 512 MB). Render's 0.1 CPU was not imitated. Live result: about half a second per bill (first one 1.7 s), so the 4 to 8.5 s of D-050 came from the distance between the owner's computer and Neon.
+- Backup (2026-12-26): a nightly GitHub job in a private repository, with a read-only database user, that restores and compares every file. Not in the public repository, whose job files anyone can download.
 - Tests use the database `yaana_trial`; `neondb` stays empty for the real shop. Guide: `docs/HOSTING_RENDER.md`.
+
+## D-053 · 2026-12-26 · The printed UPI code always holds the amount; "Print bill first"
+- The owner's customers pay from the paper bill. A bill settled by UPI used to print a code without an amount; now it holds the UPI payment. Risk accepted: a PAID bill can be scanned and paid again.
+- "Print bill first" in the UPI window saves the bill as paid by UPI and prints it as still to pay (`/print/invoice/<id>?pay=1`), without the PAID stamp. WhatsApp is not opened then, because the shared bill says PAID.
+- Limit: the app cannot see whether the money came. If it did not, the Admin cancels the bill.
