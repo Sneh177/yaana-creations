@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 // Database health and the hosting smoke test (HOSTING_AMPLIFY §8 / TESTING_STRATEGY §5a).
 // Framework-free (takes the client) so the same checks run in integration tests locally and on a deployed server.
 import type { PrismaClient } from '@/generated/prisma/client';
@@ -14,6 +15,11 @@ export async function dbInfo(db: PrismaClient) {
   return { version: v?.version ?? 'unknown', serverTime: v?.now, migrations };
 }
 
+/** Admin dashboard database status (H4): never throws, so a down database shows as "Not reachable". */
+export async function dbStatus(db: PrismaClient) {
+  try { return { up: true as const, ...(await dbInfo(db)) }; } catch { return { up: false as const }; }
+}
+
 export interface SmokeReport { ok: boolean; checks: { name: string; ok: boolean; detail: string }[] }
 
 /** Proves transactions, rollback, row locking and table lock-down on whatever database `db` points at.
@@ -21,9 +27,13 @@ export interface SmokeReport { ok: boolean; checks: { name: string; ok: boolean;
 export async function runSmokeTest(db: PrismaClient, parallel = 20): Promise<SmokeReport> {
   const checks: SmokeReport['checks'] = [];
   const add = (name: string, ok: boolean, detail: string) => checks.push({ name, ok, detail });
-  const T = '"yc_smoke_test"';
+  const name = `yc_smoke_${randomUUID().replaceAll('-', '')}`; // unique per run, so two runs cannot collide (L10)
+  let T = `"${name}"`;
   try {
     const info = await dbInfo(db);
+    // the live site's database user may create tables only in this schema (scripts/db-production.mjs)
+    const [scratch] = await db.$queryRaw<{ s: string | null }[]>`SELECT to_regnamespace('yc_scratch')::text AS s`;
+    if (scratch?.s) T = `yc_scratch.${T}`;
     add('Database reachable', true, info.version.split(',')[0] ?? info.version);
 
     await db.$executeRawUnsafe(`DROP TABLE IF EXISTS ${T}`);
@@ -54,7 +64,7 @@ export async function runSmokeTest(db: PrismaClient, parallel = 20): Promise<Smo
     const open = await db.$queryRaw<{ relname: string }[]>`
       SELECT c.relname FROM pg_class c JOIN pg_namespace ns ON ns.oid = c.relnamespace
       WHERE ns.nspname = 'public' AND c.relkind = 'r' AND NOT c.relrowsecurity
-        AND c.relname NOT IN ('_prisma_migrations', 'yc_smoke_test')`;
+        AND c.relname <> '_prisma_migrations' AND c.relname NOT LIKE 'yc\_smoke\_%'`; // skip scratch tables of this or a parallel run
     add('Tables locked (RLS on)', open.length === 0, open.length ? `open: ${open.map((o) => o.relname).join(', ')}` : 'all tables have RLS enabled');
   } catch (e) {
     add('Smoke test ran', false, e instanceof Error ? e.message : String(e));

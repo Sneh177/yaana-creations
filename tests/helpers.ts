@@ -2,12 +2,13 @@ import { existsSync } from 'node:fs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@/generated/prisma/client';
 import { hashPassword } from '@/server/auth/password';
+import { assertTestDatabase } from './test-db-guard';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 
 /** Client on the TEST database. Pool of 10 so locking tests really run in parallel. */
 export function testDb() {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.TEST_DATABASE_URL!, max: 10 }) });
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString: assertTestDatabase(process.env.TEST_DATABASE_URL), max: 10 }) });
 }
 
 /** Empty every app table (test database only). */

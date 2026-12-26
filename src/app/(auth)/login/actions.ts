@@ -7,11 +7,12 @@ import { login } from '@/server/auth/auth-service';
 import { setSessionCookie } from '@/server/auth/current-user';
 import { toResult } from '@/server/errors';
 import { safeNext } from '@/lib/safe-next';
+import { clientIp } from '@/server/auth/client-ip';
 
 const schema = z.object({
   identifier: z.string().trim().min(1, 'Enter your username or email').max(120),
   password: z.string().min(1, 'Enter your password').max(200),
-  next: z.string().max(200).optional(),
+  next: z.string().max(4000).optional(), // safeNext drops anything over 200 characters (L6)
 });
 
 export interface LoginState { message?: string; fieldErrors?: Record<string, string>; identifier?: string }
@@ -25,7 +26,7 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
     return { fieldErrors, identifier: raw.identifier }; // keep what the user typed (never the password)
   }
   const h = await headers();
-  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || null;
+  const ip = clientIp(h);
   let dest = '/dashboard';
   try {
     const { token, user } = await login(await getDb(), { identifier: parsed.data.identifier, password: parsed.data.password, ip, userAgent: h.get('user-agent') });

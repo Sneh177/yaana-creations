@@ -16,4 +16,8 @@ export function defaultPrefix(type: 'INVOICE' | 'CREDIT_NOTE' | 'DEBIT_NOTE' | '
   return `${tag}/${fy.slice(0, 2)}-${fy.slice(2)}/`;
 }
 
+/** The shop's own prefix goes on into the next year; a year written inside it moves on ("YC/26-27/" → "YC/27-28/"). */
+export const carryPrefix = (prefix: string, from: string, to: string) =>
+  prefix.replace(`${from.slice(0, 2)}-${from.slice(2)}`, `${to.slice(0, 2)}-${to.slice(2)}`).replace(from, to);
+
 export const formatDocNumber = (prefix: string, seq: number) => prefix + String(seq).padStart(4, '0');

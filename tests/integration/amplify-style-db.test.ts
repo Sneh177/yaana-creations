@@ -30,7 +30,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await db?.$disconnect();
   const admin = new pg.Client({ connectionString: adminUrl });
-  await admin.connect(); await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`); await admin.end();
+  await admin.connect(); await admin.query(`DROP DATABASE IF EXISTS "${name}"`); await admin.end();
 });
 
 describe('database without Prisma migration history (Amplify-style)', () => {

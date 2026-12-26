@@ -1,15 +1,7 @@
-// Public health check for hosting: is the app up and can it reach the database? Reveals no data.
-import { getDb } from '@/server/db';
-
+// Public health check for hosting: is the app up? Deliberately no database call (H4): a monitor calling this every few
+// minutes must not keep the free-tier database awake. Database status is on the Admin dashboard.
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
-  const t = Date.now();
-  try {
-    const db = await getDb();
-    await db.$queryRaw`SELECT 1`;
-    return Response.json({ ok: true, db: 'up', ms: Date.now() - t });
-  } catch {
-    return Response.json({ ok: false, db: 'down', ms: Date.now() - t }, { status: 503 });
-  }
+export function GET() {
+  return Response.json({ ok: true, app: 'up' });
 }

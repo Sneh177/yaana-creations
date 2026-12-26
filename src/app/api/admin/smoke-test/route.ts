@@ -4,13 +4,12 @@ import { getDb } from '@/server/db';
 import { authorize } from '@/server/auth/current-user';
 import { toResult } from '@/server/errors';
 import { runSmokeTest } from '@/server/services/system';
+import { forbidden, sameOrigin } from '@/server/http';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-  // SEC-09: same-origin only
-  const origin = request.headers.get('origin');
-  if (origin && new URL(origin).host !== new URL(request.url).host) return Response.json({ ok: false, code: 'NOT_ALLOWED' }, { status: 403 });
+  if (!sameOrigin(request)) return forbidden(); // SEC-09 (H3)
   try {
     await authorize('settings.manage');
     return Response.json(await runSmokeTest(await getDb()));

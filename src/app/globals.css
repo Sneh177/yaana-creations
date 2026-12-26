@@ -39,7 +39,7 @@
   --color-warn: #8F5200; --color-warn-bg: #FDF2DF;
   --color-info: #1D5FA8; --color-info-bg: #E8F0FA;
 
-  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-sans: 'IBM Plex Sans', 'Noto Sans Gujarati', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --text-xs: 12px;  --text-xs--line-height: 16px;
   --text-sm: 13px;  --text-sm--line-height: 18px;
   --text-base: 14px; --text-base--line-height: 20px;
@@ -69,10 +69,37 @@
     @apply bg-bg text-ink font-sans text-base antialiased;
   }
   :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+  /* on the deep-brown sidebar the brand ring is too faint (2.5:1); muted gold passes 3:1 (H8) */
+  .on-dark :focus-visible { outline-color: var(--color-brand-300); }
   ::placeholder { color: var(--color-ink-3); }
   /* Money, quantities and bill numbers line up in columns */
   .tnum { font-variant-numeric: tabular-nums; }
+  /* Thin scrollbars in our colours; none on the sidebar */
+  * { scrollbar-width: thin; scrollbar-color: #CFC7B8 transparent; }
+  .on-dark, .on-dark * { scrollbar-width: none; } /* the menu still scrolls, without a bar */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+.select { min-width: 7.5rem; } /* outside the layers, so it wins over min-w-0: the box is only as wide as the chosen text */
+/* Dropdowns (D-040). Still a native <select>, so keyboard, forms and phones work as always. Browsers without base-select show our box and their own list. */
+@layer components {
+  .select { appearance: none; padding-right: 36px; text-overflow: ellipsis; cursor: pointer; background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236B6B73' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; }
+  .select:disabled { cursor: not-allowed; }
+  @supports (appearance: base-select) {
+    .select, .select::picker(select) { appearance: base-select; }
+    .select { align-items: center; overflow: hidden; white-space: nowrap; }
+    .select::picker-icon { display: none; }
+    .select:open { border-color: var(--color-brand-500); }
+    .select::picker(select) {
+      margin-block: 4px; padding: 4px; max-height: 320px; min-width: anchor-size(width); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #CFC7B8 transparent;
+      border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-pop);
+    }
+    .select option { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 6px 10px; border-radius: var(--radius-sm); cursor: pointer; }
+    .select option:hover, .select option:focus { background: var(--color-surface-2); outline: none; }
+    .select option:checked { background: var(--color-brand-100); color: var(--color-brand-700); font-weight: 600; }
+    .select option:checked:focus { background: var(--color-brand-200); }
+    .select option::checkmark { order: 1; margin-left: auto; color: var(--color-brand-600); }
   }
 }

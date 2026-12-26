@@ -1,6 +1,7 @@
 # deps / build
 node_modules/
 .next/
+.next-e2e/
 out/
 build/
 dist/
@@ -38,6 +39,9 @@ src/generated/
 
 # local database backups (may contain business data)
 backups/
+
+# local WhatsApp linked-device session (Baileys)
+.wa-auth/
 
 # test output
 test-results/

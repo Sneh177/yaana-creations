@@ -27,8 +27,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  distDir: process.env.NEXT_DIST_DIR || '.next', // the browser tests run next to the normal dev server
+  devIndicators: false, // its badge covers the person's name in the menu
   reactStrictMode: true,
-  serverExternalPackages: ['pg', '@aws-amplifygen3/db-js'],
+  serverExternalPackages: ['pg', '@aws-amplifygen3/db-js', '@react-pdf/renderer', '@whiskeysockets/baileys'],
+  // The PDF reads its fonts from disk; a traced deployment would leave them out.
+  outputFileTracingIncludes: Object.fromEntries(['/api/invoices/*/pdf', '/share/*/pdf'].map((r) => [r, ['ibm-plex-sans', 'noto-sans-gujarati', 'noto-sans-devanagari'].map((f) => `./node_modules/@fontsource/${f}/files/*.woff`)])),
   agentRules: false, // don't write AGENTS.md into the repo on `next dev`
   experimental: { agentUpgrade: false },
   async headers() {

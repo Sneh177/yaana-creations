@@ -167,3 +167,108 @@ push the local history was rewritten (nothing had been published): the 9 Ezo scr
 Ezo page text) were removed from every commit, and author/committer email changed to the owner's GitHub no-reply address. All five
 commits, messages, dates and application code kept. Originals and a full pre-rewrite Git bundle are kept privately in
 `D:\Yaana-Creations-private` (never uploaded). `.gitignore` blocks research images and summaries. No force pushes.
+
+## D-033 · 2026-12-25 · Accepted (owner)
+Development ownership moved from the first main session to the former QA ("Swarm") session, which is now main developer and team lead. Phases 6.1 to 7
+are built without waiting for approval after each step, with teammates in parallel (`TEAM_PLAN.md`); comprehensive QA comes after all features are
+done. Commits and pushes still need the owner's approval. AWS setup is on hold (it asks for billing details): target is free hosting and database
+without payment details, so the app stays portable (plain Next.js + PostgreSQL). Shop: clothing retail (men, women, kids), no size or colour variants.
+
+## D-034 · 2026-12-25 · Accepted (lead, within approved rules)
+- Sign-in attempts are counted per account (username and email share the 20); a proven Admin recovery lifts that account's limit, never the per-IP limit.
+- Payments, payment allocations and expenses are protected by the database like bills: no edit or delete, only FINAL → CANCELLED.
+- `StockMovement.costDiff`: whatever a movement changes in stock value beyond its own value (selling below zero, rounding of the average) is posted to
+  "Stock loss and cost differences", so the stock account always equals the value of the stock (PRICING_ANALYTICS_PLAN §9 note 9).
+- A held bill is a saved cart (`Invoice.heldCart`), without lines; finishing it creates the final bill and removes the held row in one transaction.
+
+## D-035 · 2026-12-25 · Accepted (lead, within approved rules)
+- Bills, credit notes and debit notes store the shop's and the party's name, address, phone, GSTIN and state as printed on the day (`printInfo`), so a
+  reprint never changes (DATABASE_SCHEMA "Snapshots"). Logo, bank details, UPI ID and footer are always today's.
+- A shop's own number prefix goes on into the next financial year; a year written inside it moves on.
+- Goods sold before any stock was entered carry the sale's cost as average, so the profit stays in the month of the sale. A cost-missing sale that is
+  returned or cancelled does not lower a known average.
+
+## D-036 · 2026-12-25 · Accepted (owner asked for both in Phase 8; details by the lead)
+- PDF bills use Noto Sans Gujarati and Noto Sans Devanagari (`@fontsource`, OFL-1.1, self-hosted) after IBM Plex Sans, so names in Gujarati and Hindi
+  print with correct joined letters. The brand font is unchanged for English and numbers.
+- A real shop starts with `npm run db:production` on a new, empty database, then `/setup` (`PRODUCTION_SETUP.md`). The command reads only
+  `PRODUCTION_DATABASE_URL`, never deletes anything and refuses a database that has any data. The demo seed stays local-only.
+
+## D-037 · 2026-12-25 · Accepted (lead, within the approved history protection and D-028)
+- The live website uses its own database user, created by `npm run db:production`: rows only, no table ownership, no TRUNCATE, no new tables (except
+  the smoke test's scratch schema). A leaked website address can then not switch off the history protection. The owner's address is for updates and backups.
+- Opening stock and stock-in need a cost. A purchase price entered for uncosted stock values it against opening equity, not profit, and is audited
+  (`stock.value`). Profit is labelled incomplete while the period has sales with no cost.
+- Debit notes store the item names, HSN and units of the day (`printInfo.items`), so a reprint never changes.
+- Receipts and vouchers keep the shop and party details of the day too (`Payment.printInfo`, or the copy on their bill or return).
+
+## D-038 · 2026-12-26 · Accepted (owner's demo requests)
+- One picture per product in its own table (`ProductImage`, JPEG/PNG/WebP, 1 MB at most), so product lists stay fast.
+
+## D-039 · 2026-12-26 · Accepted (owner's demo requests)
+- The till offers Cash and UPI only. Credit: choose or type a customer and enter a smaller cash amount. Other modes stay for old bills, purchases and payments.
+- The dashboard shows eight figures, the 30-day sales chart and the best sellers. Reports open with four graphs; the detailed reports are folded below.
+- Clicking a product card lets a person with the price permission set quantity and price for that bill only.
+
+## D-040 · 2026-12-26 · Accepted (lead)
+- Dropdowns stay native `<select>` styled with `appearance: base-select`; browsers without it show their own list. No package added.
+
+## D-041 · 2026-12-26 · Accepted (owner's demo requests)
+- English and Gujarati, chosen per browser (cookie `yc_lang`). The English text is the key in `src/i18n/gu.ts`; a test fails when a text has no entry.
+  Bills and PDFs stay in English. A native reader should check the wording.
+
+## D-042 · 2026-12-26 · Accepted (owner's demo requests)
+- Mobile number and name are typed on the bill. On saving they become a customer (matched by number first). WhatsApp then opens with the bill for that
+  number; the cashier presses Send. Sending without a press needs the paid WhatsApp Business API: not built.
+- UPI stays confirmed by the cashier. A plain UPI QR gives the app no payment message; automatic confirmation needs a payment gateway or a bank's
+  merchant service: not built.
+
+## D-043 · 2026-12-26 · Accepted (lead)
+- Browser tests use their own database (`yaana_e2e`) and server (port 3100, build folder `.next-e2e`), so the demo shop in `yaana_dev` stays clean.
+  `npm run db:demo` fills an empty local shop with 5 products and a few bills; it refuses a shop that has products.
+
+## D-044 · 2026-12-26 · Accepted (owner's request)
+- New bill design: rounded logo, item/quantity/amount columns, customer name, mobile and address, pale PAID stamp behind the figures, large thank-you,
+  torn-paper edge on screen only. A bill with money due shows a UPI code for that amount; a bill paid by UPI shows the shop's code without an amount,
+  so nobody pays twice by mistake; a cash bill shows none. The address can be typed on the bill with the name and number.
+
+## D-045 · 2026-12-26 · Accepted (owner's request)
+- Dates are chosen in our own calendar (`src/components/date-input.tsx`), shown as 26 Dec 2026, in English or Gujarati, with arrow keys. No package added.
+
+## D-046 · 2026-12-26 · Accepted (owner's request)
+- Every export (reports, customer/supplier statements, products) is an Excel file (.xlsx) in the shop's colours, in the chosen language: heading, notes, striped rows, totals, rupee format, filters, ready to print. A CSV cannot hold any of that.
+- Written by `src/lib/xlsx.ts` without a package. The product **import** and its template stay CSV; an exported file is for reading, not for importing.
+
+## D-047 · 2026-12-26 · Pending (owner to choose hosting)
+- Amplify is dropped by the owner; they asked about Vercel and a free database.
+- Vercel Hobby (free) is for non-commercial use only, so a shop needs Pro, listed at $20 a month (vercel.com/legal/terms, vercel.com/pricing).
+- Proposed free pair: app on Netlify Free (commercial use allowed, 300 credits a month, paused when used up, runs in Ohio) + database on Neon Free (1 GB, 100 compute hours a month), created in the same region.
+- Supabase Free: 500 MB, no backups, paused after a week without use.
+- Not tried yet: Next.js 16 on Netlify, speed from India, whether sign-up asks for a card.
+
+## D-048 · 2026-12-26 · Accepted by the owner (built in a separate Antigravity session)
+- Bills with a mobile number are sent on WhatsApp by themselves, with the A4 PDF, through a linked device (`@whiskeysockets/baileys`, `src/server/services/whatsapp.ts`). Not linked or failed: the old one-press way.
+- **Unofficial:** it breaks WhatsApp's terms and the number can be banned; use a spare number. `.wa-auth/` holds the login of that WhatsApp: never commit or share it.
+- **Needs a server that is always on and keeps its files.** It does not work on Vercel or Netlify functions; see D-047.
+- Not checked with a real linked phone. `sendMessage` also succeeds for a number that has no WhatsApp, so "sent" is not proof of delivery.
+
+## D-049 · 2026-12-26 · Built, waiting for the owner's setup on the shop laptop
+- The shop has a laptop and a mobile. Recommended setup: app, database and WhatsApp auto-send on the laptop, an hourly backup copied to a Google Drive folder; phone access through a Cloudflare tunnel later. Guide: `docs/SHOP_LAPTOP.md`.
+- Why not the database on Neon: every bill would travel to Singapore and back several times (1.7 s at 50 ms), no billing without internet, and the free plan restores only 6 hours back.
+- Render + Neon stays the choice if the shop ever works without a laptop.
+
+## D-050 · 2026-12-26 · Accepted by the owner: database on Neon, app on the shop laptop
+- Replaces the database part of D-049. The owner accepts about 2 seconds per bill and has internet all the time.
+- The rest of D-049 stays: icon, automatic start, WhatsApp auto-send, and our own backup to Google Drive (free Neon restores only 6 hours back).
+- Tried 2026-12-26 on a throw-away database `yaana_try` in the owner's Neon project (Singapore, PostgreSQL 18, Free), since deleted; the shop database there is still empty.
+  - `db:production` works (50 s). Setup, sign-in, products and 13 bills worked.
+  - **Speed: 4.0 to 8.5 s per bill** from the owner's computer (0.4 s on a local database, same script). Cause: a bill makes 27 database requests in a row and one request took 0.1 to 0.3 s. The owner accepted about 2 s, so this is open again.
+  - **Backup:** `pg_dump` works (18 s), but the file does not restore as it is on an ordinary PostgreSQL: Neon writes `SET (pg_attver=...)` for every column, and the site user's `yc_app` policies need that user to exist. Without those lines all 29 tables matched. Restoring onto Neon itself works (52 s, site user present).
+    `db:restore-check` was not run against Neon; it and `SHOP_LAPTOP.md` need this fix if Neon stays.
+
+## D-051 · 2026-12-26 · Accepted by the owner: database on the shop laptop, Neon unused (replaces D-050)
+- Reason: 4.0 to 8.5 s per bill on Neon. In the rehearsal on a local shop database most bills took 0.1 to 0.4 s (one 2.3 s).
+- Back to D-049, with the hourly backup to Google Drive. A lost laptop costs the bills since the last uploaded backup.
+- `npm run db:local -- shop [backup file]` makes the shop database, empty or from a backup. Before, `db:production` stopped on a laptop database (its user may not create users).
+- `db:restore-check` and `db:backup` now use `BACKUP_DATABASE_URL` when it is set: the restricted site user may not make a database or read all of it.
+- The owner's Neon project stays, empty. Changing the code from afar does not need Neon; automatic updates are proposed, not built.

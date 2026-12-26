@@ -73,8 +73,8 @@ PostgreSQL 18 (`tests/integration/db.test.ts`) and on a database built from the 
 | Command | What |
 |---|---|
 | `npm test` | Unit + integration (Vitest). Integration tests migrate and wipe the separate `TEST_DATABASE_URL` database |
-| `npm run test:e2e` | Browser tests (Playwright, installed Microsoft Edge) against `npm run dev` and the seeded dev database |
-| `npm run db:backup` then `npm run db:restore-check -- backups/<file>.dump` | Backup + restore drill: restores into a throw-away database, compares every table's row count, drops it |
+| `npm run test:e2e` | Browser tests (Playwright, installed Microsoft Edge) on port 3100 with their own database `yaana_e2e` (D-043) |
+| `npm run db:backup` then `npm run db:restore-check -- backups/<file>.dump` | Backup + restore drill: restores into a throw-away database, compares every row's content, drops it |
 | `npm run typecheck`, `npm run build` | Type check and production build |
 
 ## 5c. Phase 5 verification record (2026-12-25)
@@ -90,10 +90,26 @@ PostgreSQL 18 (`tests/integration/db.test.ts`) and on a database built from the 
 Known gaps (planned in `PHASE6_PLAN.md`): parallel-login and origin-check tests, value-level restore check, e2e against the
 production server for CSP/HSTS/Secure cookies, real AWS tests (Phase 9).
 
+## 5c-2. Phase 6.0 verification record (2026-12-25, before Swarm QA)
+91 unit/integration (14 files) + 13 browser tests pass; typecheck; production build; clean copy (fresh `npm ci`, no `.env`)
+typechecks, builds and passes 91/91; real backup + restore drill passes on content checksums; no schema drift. Per-item tests:
+`docs/PHASE6_PLAN.md` §1f. Tests refuse any database whose name does not end in `_test` (L2).
+
 ## 5d. Parallel agents (Phase 6)
 Each module agent uses its own test database (`yaana_a_test`, `yaana_b_test`, `yaana_c_test`; names must end in `_test`) and its own
 dev-server port, so test runs cannot wipe each other. The integration lead runs the full suite before each step is called ready;
 the QA reviewer retests independently (each test must fail on the old code and pass on the new).
+
+## 5e. Phase 8 verification record (2026-12-25)
+| Area | Result |
+|---|---|
+| Money and stock | `finance-oracle`: an independent calculator replays 4 × 130 random operations and agrees with bills, stock, balances, profit and GST; `finance-missing-cost`, `finance-integrity` |
+| Permissions | `security-matrix`: every action, page and route on disk is listed with its permission and called as nobody, staff and Admin; a new unlisted one fails |
+| Whole day | `business-day.spec.ts` compares reports with sums worked out by hand; `edge-cases.spec.ts`: lost connection, double click, two tabs, scanner in any field |
+| Barcodes, labels, UPI QR | `labels.spec.ts` reads the drawn codes back and measures them |
+| Clean start | `production-start.test.ts` and a full rehearsal in the browser |
+| Speed | `PERFORMANCE_REPORT.md` (100,000 bills) |
+Run the unit and database tests in parts at the same time, each with its own `*_test` database: `npx vitest run --shard=1/3`.
 
 ## 6. When tests run
 Unit + integration on every change (local, later CI); E2E before each milestone commit; manual checklist before go-live.

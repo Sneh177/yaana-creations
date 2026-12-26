@@ -16,7 +16,7 @@
 Simplified 2026-12-25 (D-029): the separate "Advanced features" phase is gone. POS, printing, PDF and WhatsApp sharing are
 core MVP features and are built in Phase 6; optional extras are in the Future backlog below.
 
-## Phase 6 — Core features (details and team split: `PHASE6_PLAN.md`)
+## Phase 6 — Core features (details and team split: `PHASE6_PLAN.md`) — built 2026-12-25 (D-033)
 - **6.0 Foundation hardening** — fixes from the Phase 5 review and the secure first-Admin setup, before any business data exists.
 - **6.1 Settings & users** — shop details, GST registration, invoice prefixes, printing, staff price-edit switch; add/reset/deactivate
   Billing Staff. Admin only, audit-logged.
@@ -30,12 +30,12 @@ core MVP features and are built in Phase 6; optional extras are in the Future ba
 - **6.5 Purchases, payments & expenses** — purchase bills (stock in, average cost), purchase returns, payments in/out with
   allocation, outstanding balances, expenses.
 
-## Phase 7 — Accounting, GST and reports
+## Phase 7 — Accounting, GST and reports — built 2026-12-25 (D-033)
 GST split and discount rules checked against PRICING_ANALYTICS_PLAN §2; ledger reconciliation; profit & loss (gross and net
 separately); sales, purchase, stock, outstanding, expense, GST summary and HSN reports with CSV/PDF; margin % and missing-cost
 warnings; monthly Best sellers; dashboard figures; accountant review checklist (D-018).
 
-## Phase 8 — QA, security and performance
+## Phase 8 — QA, security and performance (done 2026-12-25, waiting for owner review)
 Full money/stock/profit test tables (AC-01…AC-19, T1…T37), concurrency, security review, accessibility and responsive checks,
 real printer and scanner tests, performance (POS ≤ 20 s for a 3-item bill), remaining low-priority backlog items.
 
@@ -56,5 +56,5 @@ Free AWS account set up by the owner; Amplify Basic deploy; live smoke test (tra
 | Printing | Direct ESC/POS printing (no print dialog), custom invoice fields/templates, A5 layout |
 | Communication | Automated/bulk WhatsApp or SMS, payment reminders |
 | Platform | Offline mode, Hindi/Gujarati translations, restaurant KOT/tables |
-| Reports | Best sellers on the dashboard, month-to-month comparison, price suggestions, markup %, Excel (.xlsx) export |
+| Reports | Best sellers on the dashboard, month-to-month comparison, price suggestions, markup % |
 | Hardening | Low-priority Phase 5 review findings not scheduled in Phase 6.0 / 8 (see PHASE6_PLAN.md §2) |

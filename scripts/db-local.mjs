@@ -1,11 +1,12 @@
 // Private PostgreSQL 18 cluster for local development (does not touch the system PostgreSQL service).
-// Usage: npm run db:local -- init | start | stop | status
+// Usage: npm run db:local -- init | start | stop | status | shop [backup file]
 //   init  : creates .devdb/ (gitignored) on port 5433, roles and databases, and writes .env if it does not exist
+//   shop  : makes the real shop's database on this server, empty or from a backup, and writes its addresses to .env.shop (docs/SHOP_LAPTOP.md)
 // Needs the PostgreSQL 18 binaries (set PG_BIN if they are not in the default folder).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync, appendFileSync, rmSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const BIN = process.env.PG_BIN || 'C:/Program Files/PostgreSQL/18/bin';
@@ -56,7 +57,35 @@ if (cmd === 'init') {
   run('pg_ctl', ['-D', data, '-m', 'fast', 'stop']);
 } else if (cmd === 'status') {
   run('pg_ctl', ['-D', data, 'status']);
+} else if (cmd === 'shop') {
+  const stop = (m) => { console.error(`STOPPED: ${m}`); process.exit(1); };
+  const file = process.argv[3] && resolve(process.argv[3]), out = join(root, '.env.shop'), db = process.env.SHOP_DB || 'yaana_shop', owner = `${db}_owner`, app = `${db}_app`;
+  if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'));
+  const superPw = process.env.DEV_DB_SUPERUSER_PASSWORD;
+  if (!/^[a-z_]{1,40}$/.test(db)) stop('SHOP_DB may only have small letters and _.');
+  if (!superPw) stop('DEV_DB_SUPERUSER_PASSWORD is not in .env. Run init first.');
+  if (file && !existsSync(file)) stop('the backup file was not found.');
+  if (spawnSync(bin('pg_ctl'), ['-D', data, 'status']).status !== 0) stop('the database server is off. Run: npm run db:local -- start');
+  if (existsSync(out)) stop('.env.shop already exists. Move it to a safe place first: it holds the passwords of a shop database.');
+  const psql = (sql) => execFileSync(bin('psql'), ['-h', 'localhost', '-p', String(PORT), '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qtA'], { input: sql, encoding: 'utf8', env: { ...process.env, PGPASSWORD: superPw } }).trim(); // through stdin: passwords stay out of the process list
+  const address = (user, p) => `postgresql://${user}:${p}@localhost:${PORT}/${db}`;
+  if (psql(`SELECT 1 FROM pg_database WHERE datname = '${db}'`)) stop(`the database ${db} already exists. Nothing was changed.`);
+  const role = (name, p, rights = '') => psql(`${psql(`SELECT 1 FROM pg_roles WHERE rolname = '${name}'`) ? 'ALTER' : 'CREATE'} ROLE ${name} LOGIN ${rights} PASSWORD '${p}';`);
+  const ownerPw = pw(), appPw = pw(), url = address(owner, ownerPw);
+  role(owner, ownerPw, 'CREATEDB CREATEROLE'); // CREATEDB: the restore check; CREATEROLE: the site's own user
+  psql(`CREATE DATABASE ${db} OWNER ${owner}`);
+  if (file) {
+    role(app, appPw); // before the restore: the backup's access rules name this user
+    execFileSync(bin('pg_restore'), ['--no-owner', '--no-privileges', '--exit-on-error', '-h', 'localhost', '-p', String(PORT), '-U', owner, '-d', db, file], { stdio: 'inherit', env: { ...process.env, PGPASSWORD: ownerPw } });
+  }
+  const r = spawnSync(process.execPath, [join(root, 'scripts/db-production.mjs'), ...(file ? ['--update'] : [])], { cwd: root, encoding: 'utf8', env: { ...process.env, PRODUCTION_DATABASE_URL: url } });
+  console.log(r.stdout.split('\n').filter((l) => /^(OK|FAIL)/.test(l)).join('\n')); // the rest has passwords
+  if (r.status !== 0) stop(`${r.stderr.replaceAll(ownerPw, '***')}\nThe unfinished database ${db} is still there.`);
+  const site = file ? address(app, appPw) : /DATABASE_URL=(\S+)/.exec(r.stdout)[1], token = /SETUP_TOKEN=(\S+)/.exec(r.stdout)?.[1];
+  writeFileSync(out, ['# The real shop. Secret: never commit or share.', `DATABASE_URL="${site}"`, `BACKUP_DATABASE_URL="${url}"`, 'BACKUP_COPY_DIR=""', 'SESSION_COOKIE_SECURE="false"',
+    `DEV_DB_SUPERUSER_PASSWORD="${superPw}"`, ...(token ? ['# Code for the setup page. Remove this line after the first Admin exists.', `SETUP_TOKEN="${token}"`] : []), ''].join('\n'));
+  console.log(`The shop database ${db} is ${file ? 'back from the backup' : 'ready and empty'}. Its addresses are in .env.shop.`);
 } else {
-  console.log('Usage: npm run db:local -- init | start | stop | status');
+  console.log('Usage: npm run db:local -- init | start | stop | status | shop [backup file]');
   process.exit(1);
 }

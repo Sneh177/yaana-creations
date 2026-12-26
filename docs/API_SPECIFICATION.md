@@ -72,7 +72,7 @@ requires a party; price edits checked against role/settings.
 |---|---|---|---|
 | `/api/invoices/[id]/pdf?format=a4|receipt` | GET | session (A,S per invoice access) | Invoice PDF |
 | `/api/credit-notes/[id]/pdf`, `/api/debit-notes/[id]/pdf`, `/api/receipts/[paymentId]/pdf` | GET | session | Other PDFs |
-| `/api/exports/[report].csv` | GET | session + report permission | CSV export (UTF-8 BOM) |
+| `/api/exports/[report]` | GET | session + report permission | Excel export (D-046) |
 | `/share/[token]` | GET | share token | Public invoice PDF for WhatsApp; `noindex`, rate-limited; 404 if revoked; cancelled invoices show "CANCELLED" |
 | `/api/health` | GET | none | Liveness + DB check (for hosting) |
 

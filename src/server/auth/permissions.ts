@@ -7,6 +7,7 @@ export type Action =
   | 'product.view' | 'product.manage' | 'stock.adjust' | 'label.print'
   | 'purchase.manage' | 'supplier.manage' | 'payment.pay' | 'expense.manage'
   | 'dashboard.full' | 'report.all' | 'report.ownSales'
+  | 'cost.view' // purchase cost, stock value, profit, margin (D-028)
   | 'settings.manage' | 'user.manage' | 'audit.view';
 
 const BOTH: Role[] = ['ADMIN', 'STAFF'];
@@ -18,6 +19,7 @@ const TABLE: Record<Action, Role[]> = {
   'product.view': BOTH, 'label.print': BOTH, 'product.manage': ADMIN, 'stock.adjust': ADMIN,
   'purchase.manage': ADMIN, 'supplier.manage': ADMIN, 'payment.pay': ADMIN, 'expense.manage': ADMIN,
   'dashboard.full': ADMIN, 'report.all': ADMIN, 'report.ownSales': BOTH,
+  'cost.view': ADMIN,
   'settings.manage': ADMIN, 'user.manage': ADMIN, 'audit.view': ADMIN,
 };
 

@@ -1,8 +1,46 @@
 # Project Status
 
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-26_
 
-## Now: Phase 5 approved (local foundation) · Phase 6 plan awaiting approval
+## Now: demo version ready for the owner (2026-12-26)
+Committed locally on 2026-12-26 with the owner's approval, **not pushed**. Built on top of Phase 8, decisions D-038 to D-049:
+- Product pictures (products, billing cards, bill list) · till with Cash and UPI only · price per bill from the product card · simple dashboard with two
+  charts · four report graphs, details folded · own dropdown style and scrollbars · English and Gujarati · owner's logo on bills (80 mm, 58 mm, A4, PDF).
+- Mobile number and name typed on the bill become a customer; WhatsApp opens with the bill after Finish, the cashier presses Send.
+- Demo shop in `yaana_dev`: 5 products, 4 customers, 2 suppliers, 14 example bills (plus one made by hand). Old test data is kept in `yaana_e2e`.
+- **Not possible for free:** automatic UPI confirmation (gateway or bank merchant service) and sending WhatsApp without a press (paid Business API).
+- **Open:** the bill's web link works for customers only after hosting · owner's UPI ID, address and phone not entered · shop name on the logo
+  ("Customs Clothes") differs from the shop name in Settings · Gujarati wording needs a native reader.
+
+- **Later on 2026-12-26:** own calendar in every date box (D-045) · all exports are themed Excel files (D-046) · dashboard and products layout fixed · WhatsApp auto-send by a linked phone (D-048, not tried with a real phone) · shop laptop setup with desktop icon, automatic start and hourly backup built (D-049, `SHOP_LAPTOP.md`), not yet installed on the shop laptop. Database: on the laptop, Neon was too slow and stays unused (D-051). One command makes the shop database or brings it back from a backup; rehearsed here.
+
+## Phase 8 (final QA) finished; waiting for the owner's review (2026-12-25)
+Team lead: the former QA ("Swarm") session (D-033). Phases 6.0 to 8 are built and tested on this computer. Committed locally on 2026-12-26 with the owner's approval, **not pushed**.
+- **Test results:** 422 unit and database tests; 62 browser tests on the production build (in the full run 61, one was cut off because Windows suspended the
+  network; its file was rerun and passes); type check; production build; fresh copy installs and builds without `.env`; backup and restore match (28 tables);
+  no schema drift. Rehearsal on an empty database: `db:production` → `/setup` → product → bill → PDF, all correct as the restricted database user.
+- **Fixed in Phase 8:** false profit when a purchase cost was missing · Gujarati and Hindi in the PDF · scans lost or taken as an answer · staff saw other
+  people's payments · history protection could be switched off with the website's database password · labels for a purchase gave an error · a yearly
+  report took 60 s · reprints of debit notes and receipts changed. Details: D-036, D-037, `PERFORMANCE_REPORT.md`, `TESTING_STRATEGY.md` §5e.
+- **New migrations:** `20261225160000_payment_print_info`, `20261225170000_payment_return_index`.
+- **Needs hardware:** 58 mm, 80 mm, A4 and label printers (start with the 38 × 25 mm label: its bars are 0.25 mm, just under the 0.264 mm GS1 minimum),
+  scanner, phone camera, real phones. **Needs a real UPI app:** scan the bill's QR, check name and amount. **Needs WhatsApp:** send one real bill.
+- **Needs the accountant:** GST invoice wording, other-state tax and the GST summary · CGST/SGST rounded per line · GST that cannot be claimed added to the
+  stock cost · a cancelled bill leaves its original month even if that GST return is filed · uncosted stock valued against opening equity.
+- **Needs real hosting:** HTTPS cookies, visitor address for sign-in limits, speed and memory, backups. Host app and database in the same region: at 50 ms per
+  request a bill takes 1.7 s.
+- **Known limits:** one Admin only · receipts have no number · opening balances cannot be corrected on screen · non-cash money at the till goes to the first bank
+  account · a payment on a later returned or cancelled bill may be refused cancellation · dashboard for a whole year 1.6 s and CSV of a year of stock
+  movements 4.7 s with 100,000 bills · Safari and Firefox not tested · `npm audit`: 7 high in packages' unused parts, check again before go-live.
+- **Dev database** is full of test rows and test shops. A real shop starts with `PRODUCTION_SETUP.md`.
+- **Next:** owner review and commit approval → choose free hosting (Phase 9).
+- **On hold:** AWS (asks for billing details). Target: free hosting and database without payment details; the app stays plain Next.js + PostgreSQL.
+- **Free hosting, first look (web search 2026-12-25; not tried, nothing signed up):** database: Neon Free says permanent, no card, 1 GB per project,
+  sleeps after 5 minutes idle (https://neon.com/pricing). App: Vercel Hobby is ruled out (non-commercial use only); candidates are Netlify (sources disagree
+  on whether a card is needed) and Cloudflare Workers (check its free CPU limit against password hashing and PDF). Verify on the providers' own terms
+  and with a trial deploy before choosing.
+
+## Phase 5 approved (local foundation)
 **Phase 5 — approved by the owner 2026-12-25 as a local application foundation.** Not production-ready; real AWS Amplify
 compatibility is not approved until Phase 9 tests it on AWS (D-029). The owner manages Git commits.
 - Built: Next.js 16 app (login, Direction B shell, permissions, empty dashboard, protected module routes), Seal branding, design

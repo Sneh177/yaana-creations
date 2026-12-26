@@ -1,5 +1,7 @@
-// Browser checks of the Phase 5 foundation against the local dev database (sample users from prisma/seed.ts).
-import { expect, test, type Page } from '@playwright/test';
+// Browser checks of the Phase 5 foundation against the browser-test database (sample users from prisma/seed.ts).
+import { expect as base, test, type Page } from '@playwright/test';
+
+const expect = base.configure({ timeout: 20_000 }); // the dev server compiles a page on its first visit
 
 const ADMIN = { user: 'admin', pw: process.env.SEED_ADMIN_PASSWORD! };
 const STAFF = { user: 'staff', pw: process.env.SEED_STAFF_PASSWORD! };
@@ -33,7 +35,7 @@ test('a crafted "next" link cannot send the user to another site after sign-in',
     await page.getByLabel('Username or email').fill(ADMIN.user);
     await page.getByLabel('Password', { exact: true }).fill(ADMIN.pw);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL('http://localhost:3000/dashboard');
+    await expect(page).toHaveURL('http://localhost:3100/dashboard');
   }
 });
 
@@ -47,7 +49,7 @@ test('wrong password shows one plain message and keeps the username', async ({ p
   await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
 });
 
-test('Admin sees every module and the system panel; sign out ends the session', async ({ page, context }) => {
+test('Admin sees every module; sign out ends the session', async ({ page, context }) => {
   const errors = watchErrors(page);
   await signIn(page, ADMIN);
   await expect(page).toHaveURL(/\/dashboard$/);
@@ -55,9 +57,8 @@ test('Admin sees every module and the system panel; sign out ends the session', 
   for (const name of ['Billing', 'Dashboard', 'Products', 'Purchases', 'Suppliers', 'Expenses', 'Settings', 'Users']) {
     await expect(nav.getByRole('link', { name })).toBeVisible();
   }
-  await expect(page.getByText('Connected')).toBeVisible();
   await page.goto('/settings');
-  await expect(page.getByText('Settings is built in Phase 6')).toBeVisible();
+  await expect(page.locator('main').getByRole('link', { name: 'Shop' })).toBeVisible();
   const cookie = (await context.cookies()).find((c) => c.name === 'yc_session');
   expect(cookie?.httpOnly).toBe(true);
   expect(cookie?.sameSite).toBe('Lax');
@@ -79,8 +80,8 @@ test('Billing Staff starts on Billing, sees no Admin modules and is refused Admi
     await page.goto(path);
     await expect(page).toHaveURL(/\/not-allowed$/);
   }
-  // the Admin-only API refuses too
-  const r = await page.request.post('/api/admin/smoke-test');
+  // the Admin-only API refuses too; a valid Origin, so this 403 comes from the permission check, not the origin check (H3)
+  const r = await page.request.post('/api/admin/smoke-test', { headers: { origin: new URL(page.url()).origin } });
   expect(r.status()).toBe(403);
   void request;
 });
@@ -94,10 +95,23 @@ test('F1 opens Billing, and the sidebar folds to icons there', async ({ page }) 
   await expect(page.getByRole('img', { name: 'Yaana Creations' })).toHaveCount(0); // full logo replaced by the symbol
 });
 
-test('health check is public and reports the database', async ({ request }) => {
+test('health check is public and does not touch the database (H4)', async ({ request }) => {
   const r = await request.get('/api/health');
   expect(r.status()).toBe(200);
-  expect(await r.json()).toMatchObject({ ok: true, db: 'up' });
+  expect(await r.json()).toEqual({ ok: true, app: 'up' });
+});
+
+test('Admin self-test: only from our own pages (H3); signed-out API calls get 401 (L13)', async ({ page, request }) => {
+  expect((await request.post('/api/admin/smoke-test')).status()).toBe(401);
+  await signIn(page, ADMIN);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  const origin = new URL(page.url()).origin;
+  for (const headers of [{ origin: 'https://evil.example' }, { origin: 'null' }, {}] as Record<string, string>[]) {
+    expect((await page.request.post('/api/admin/smoke-test', { headers })).status()).toBe(403);
+  }
+  const ok = await page.request.post('/api/admin/smoke-test', { headers: { origin } });
+  expect(ok.status()).toBe(200);
+  expect((await ok.json()).ok).toBe(true);
 });
 
 test('security headers are sent', async ({ request }) => {
@@ -117,3 +131,49 @@ test('@phone menu opens as a drawer and navigates', async ({ page }) => {
   await expect(page).toHaveURL(/\/customers$/);
   await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
 });
+
+test('first-Admin setup and recovery pages are 404 while their codes are unset (H9)', async ({ request }) => {
+  // the local dev server runs without SETUP_TOKEN / ADMIN_RECOVERY_TOKEN; a code in the URL changes nothing
+  for (const path of ['/setup', '/recover', '/setup?token=' + 'x'.repeat(40)]) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+});
+
+test('@phone menu: Esc closes it and focus returns to the menu button; Tab stays inside (H8)', async ({ page }) => {
+  await signIn(page, ADMIN);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.waitForLoadState('networkidle');
+  const open = page.getByRole('button', { name: 'Open menu' });
+  await open.click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await expect(menu).toBeVisible();
+  // focus is either inside the menu or has left the page for the browser's own toolbar (body); never the page behind
+  let inside = 0;
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press('Tab');
+    const where = await page.evaluate(() => (document.activeElement?.closest('dialog[open]') ? 'menu' : document.activeElement === document.body ? 'browser' : document.activeElement?.outerHTML.slice(0, 80)));
+    expect(['menu', 'browser']).toContain(where);
+    if (where === 'menu') inside++;
+  }
+  expect(inside).toBeGreaterThan(10);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(open).toBeFocused();
+});
+
+test('@phone inputs are 16 px (no zoom on focus) and touch targets are at least 40 px (H8)', async ({ page }) => {
+  await page.goto('/login');
+  const px = (sel: string, prop: string) => page.locator(sel).evaluate((el, p) => parseFloat(getComputedStyle(el).getPropertyValue(p)), prop);
+  expect(await px('#identifier', 'font-size')).toBeGreaterThanOrEqual(16);
+  expect(await px('#password', 'font-size')).toBeGreaterThanOrEqual(16);
+  for (const name of ['Show password', 'Sign in']) {
+    const box = await page.getByRole('button', { name }).boundingBox();
+    expect(box!.height, name).toBeGreaterThanOrEqual(40);
+    expect(box!.width, name).toBeGreaterThanOrEqual(40);
+  }
+  await signIn(page, ADMIN);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  const menuBox = await page.getByRole('button', { name: 'Open menu' }).boundingBox();
+  expect(menuBox!.height).toBeGreaterThanOrEqual(40);
+});
+

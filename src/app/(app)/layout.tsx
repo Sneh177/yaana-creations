@@ -19,7 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Only show what this role may open; the pages check again on the server.
   const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(user, i.action)) })).filter((g) => g.items.length);
   return (
-    <AppShell groups={groups} user={{ name: user.name, role: user.role }} businessName={user.business.name} logout={signOut}>
+    <AppShell groups={groups} user={{ name: user.name, role: user.role }} logout={signOut}>
       {children}
     </AppShell>
   );

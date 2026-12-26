@@ -13,5 +13,6 @@ export default defineConfig({
     globalSetup: ['tests/global-setup.ts'],
     fileParallelism: false, // integration tests share one test database
     testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

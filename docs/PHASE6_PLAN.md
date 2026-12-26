@@ -1,6 +1,6 @@
 # Phase 6 Plan — Foundation hardening (6.0) and core features with parallel agents
 
-_2026-12-25 · Status: **Approved by the owner (revision 3, after Swarm QA review R1–R13, S1–S4 and recheck C1–C5).** 6.0 starts after the owner confirms the local Phase 5 commit; 6.1+ only after 6.0 passes independent QA and owner approval._
+_2026-12-25 · Status: **Approved by the owner (revision 3, after Swarm QA review R1–R13, S1–S4 and recheck C1–C5).** 6.0 done (§1f; H7 gaps found by QA fixed in migration `20261225130000_history_protection_fix`). The owner then moved ownership and approved building 6.1–7 in one go (D-033): §3 below is replaced by `TEAM_PLAN.md`._
 Findings come from the independent Phase 5 QA review by the Swarm session. Labels: **MEASURED** = seen happening, **CODE** = confirmed
 by reading code, **PLAUSIBLE** = depends on something not yet tested.
 Rules: the two applied migrations are never edited (database changes are new migrations); agents never commit or push (the owner
@@ -98,6 +98,39 @@ lockout easier; reviewed again in Phase 8.
 H6 → H1/H2 → H3 → H4 → H7 → H9 → H8 → H5 → §1c. About 2–3 working sessions.
 Done when every test above fails on Phase 5 code and passes now; full regression (unit, integration, browser, build, clean-copy build,
 restore drill) passes; Swarm retest passes; owner approves. H2's Amplify behaviour stays NOT VERIFIED until Phase 9.
+
+### 1f. 6.0 as built (2026-12-25, waiting for Swarm QA) — tests and differences from the plan
+| Item | Where | Proof (tests) |
+|---|---|---|
+| H1 | `auth-service.ts` `startAttempt`: attempt row + counts in one short transaction with a per-username advisory lock; scrypt outside it | `auth.test.ts` "sign-in limits": 30 parallel / one IP ≤ 5 checks; 30 IPs ≤ 20; sequential 5 then refused; right password under the limit signs in |
+| H2 | D-031 limits; success clears username counts (by attempt order), never the IP count; `client-ip.ts` reads only `TRUSTED_IP_HEADER` | owner signs in while attacker IP refused; another user's success does not clear the victim's or the IP count; refused tries do not extend the lock; no-IP mode = 20/username; `client-ip.test.ts` forged `X-Forwarded-For` ignored |
+| H3 | `src/server/http.ts` `sameOrigin()` (Host header; `X-Forwarded-Host` only with `TRUST_FORWARDED_HOST=true`) | `same-origin.test.ts`; e2e: evil / `null` / missing Origin → 403, own Origin → 200; Staff call sends a valid Origin → 403 = permission check |
+| H4 | `/api/health` has no database import; dashboard uses `dbStatus()` ("Not reachable" instead of crashing) | `health.test.ts` (dead DATABASE_URL → 200; no db import); `db.test.ts` dbStatus down; e2e |
+| H5 | `scripts/restore-compare.mjs` (count + md5 of all rows per table; schema dump without `\restrict`, comments, `\r`); `Session`/`LoginAttempt` count only | `restore-check.test.ts`: identical pass; +1 paisa fail (also behind disabled triggers); added row fail; schema change fail; two dumps equal |
+| H6 | `USER_SELECT` in `auth-service.ts` | `auth.test.ts` "never returns the password hash or the shop logo" |
+| H7 | migration `20261225120000_history_protection` (+ `schema.prisma`) | `history.test.ts` (16 tests) |
+| H8 | inputs `text-md md:text-base`; buttons/icon buttons 40 px below 768 px; `.on-dark` gold focus ring; phone menu = native `<dialog>` | e2e @phone: Esc closes, focus back on the menu button, Tab never reaches the page behind; 16 px inputs; 40 px targets; `contrast.test.ts` |
+| H9 | `setup-service.ts`, `/setup`, `/recover`, proxy lets both through | `setup.test.ts` (10 tests); e2e: both 404 with codes unset, code in URL ignored; `setup-pages.test.ts` |
+| L1 L2 L5 L6 nav | seed host guard; `tests/test-db-guard.ts`; `cookie.ts`; `safeNext` ≤ 200; `nav.ts` phases | `small-fixes.test.ts` |
+| L7 L10 L12 L13 | `updateMany` for lastSeenAt; unique scratch table; `PGPASSWORD` in backup/restore; proxy 401 JSON for `/api/*` | `db.test.ts` parallel self-tests; e2e 401 |
+
+**Differences from the plan (for QA):**
+1. **INSERT into a final document is enforced by the database trigger**, not the service: a new line is accepted only if the parent
+   row was written in the same transaction (`xmin = pg_current_xact_id()`). Invoices: write lines while HELD, then set FINAL.
+   Known gap: a later transaction that itself updates the parent header (e.g. `amountPaid`) could add a line in that same
+   transaction; services never do this — UPDATE/DELETE of lines stay fully blocked.
+2. `SalesReturn.refundedAmount` and `PurchaseReturn.refundReceived` stay updatable (a refund paid later); everything else on
+   returns is fixed. Extra CHECKs beyond §1a: `Purchase.status <> 'HELD'`, line `discountAmount`, `billDiscountShare`,
+   `lineTotal` ≥ 0, `Expense.gstAmount` ≥ 0, `PaymentAllocation.amount` ≥ 0.
+3. Setup/recovery attempt limits reuse the sign-in counter (`LoginAttempt` identifiers `setup!code` / `recover!code`).
+4. Touch targets: 40 px by screen width (< 768 px), not by pointer type.
+5. A native modal dialog lets Tab leave to the browser's own toolbar; the test checks focus never reaches the page behind.
+6. The migration was generated with `prisma migrate diff` from the up-to-date dev database (`migrate dev --create-only` refuses
+   non-interactive shells). It would fail on a database holding numbered HELD invoices; none exist (billing not built). The old
+   local test database had such rows from the previous test and was reset.
+7. New optional env: `SETUP_TOKEN`, `ADMIN_RECOVERY_TOKEN`, `TRUSTED_IP_HEADER`, `TRUST_FORWARDED_HOST` (`.env.example`).
+8. L9 checklist: written in the migration and here — every new table gets `ENABLE ROW LEVEL SECURITY` and
+   `REVOKE ALL … FROM anon, authenticated` (the revoke test stays Phase 8).
 
 ---
 

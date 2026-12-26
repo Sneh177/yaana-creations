@@ -23,9 +23,9 @@ Code conventions (Phase 5, D-027): Next **16** — read `node_modules/next/dist/
 (not middleware); `cookies()`/`params` are async. Prisma **7** — client generated to `src/generated/prisma` (gitignored),
 config in `prisma.config.ts`, DB access only via `getDb()` in `src/server/db.ts`. Services in `src/server/services` take the
 Prisma client as an argument (testable). Permissions: `src/server/auth/permissions.ts`; pages use `requirePermission`,
-actions/APIs use `authorize`. Phase 6 with parallel sessions (own worktree each, D-030): only the integration lead edits `prisma/schema.prisma`, migrations and
-shared files (list in `docs/PHASE6_PLAN.md` §3); applied migrations are never edited — changes are new migrations. UI: own components in `src/components/ui` on tokens in `src/app/globals.css` (no shadcn).
-Local DB: `npm run db:local -- start` (port 5433). Tests: `npm test`, `npm run test:e2e`. Commands: README.md.
+actions/APIs use `authorize` (through `runAction` in `src/server/action.ts`). Team lead since 2026-12-25: the former QA ("Swarm") session (D-033);
+teammates work in parallel in the main folder, one writer per file: `docs/TEAM_PLAN.md`. Only the lead edits the schema, migrations and shared files; applied migrations are never edited — changes are new migrations. UI: own components in `src/components/ui` on tokens in `src/app/globals.css` (no shadcn).
+Local DB: `npm run db:local -- start` (port 5433). Tests: `npm test`, `npm run test:e2e` (own database `yaana_e2e`, port 3100). Demo rows: `npm run db:demo`. New screen text: `tr(...)` plus a Gujarati entry in `src/i18n/gu.ts` (D-041). Commands: README.md.
 
 ## Non-negotiable engineering rules
 - Money: never floating point. Store amounts as integer paise or Postgres `numeric` via Prisma `Decimal`; round once, at defined points.
@@ -83,4 +83,7 @@ Remove: `claude mcp remove rea -s local` (from this folder) and delete `D:\Tools
 | `docs/HOSTING_AMPLIFY.md` | AWS Amplify Basic hosting/database evaluation (D-025) |
 | `docs/UI_UX_GUIDELINES.md`, `design/` | Phase 4 approved (D-026): build to Direction B; brand kit in `design/brand/yaana-seal/`; prototypes are reference only |
 | `docs/PRICING_ANALYTICS_PLAN.md` | approved plan (D-028): pricing, margin, barcode price, best sellers; built in Phases 6–7 |
+| `docs/PRODUCTION_SETUP.md`, `docs/PERFORMANCE_REPORT.md` | starting a real shop on an empty database (D-036, D-037); speed test results |
+| `docs/SHOP_LAPTOP.md` | running a real shop on one laptop: icon, automatic start, hourly backup (D-049) |
+| `docs/TEAM_PLAN.md` | **how Phases 6.1–7 are built**: ownership, contracts between modules, accounting model (D-033) |
 | `docs/PHASE6_PLAN.md` | Phase 6.0 hardening, low-priority backlog, parallel-session ownership, migrations, test gates (D-030, D-031 accepted) |

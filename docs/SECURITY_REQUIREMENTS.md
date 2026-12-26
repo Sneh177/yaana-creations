@@ -22,7 +22,7 @@ Sales, purchase, stock and profit data; customer phone numbers/GSTINs; staff acc
 | SEC-11 | Secrets | `.env` only (gitignored), `.env.example` committed without values; DB user with least privilege (no superuser) |
 | SEC-12 | Audit trail | AuditLog for finalise, cancel, returns, purchases, payments, expenses, stock adjustments, price changes, settings, user changes; append-only from the app |
 | SEC-13 | Integrity of financial records | No delete of finalised documents (D-014); cancellations by Admin with reason; DB unique constraints (numbers, idempotency, stock movements, journals) |
-| SEC-14 | Share links | 128-bit random tokens, revocable, `noindex`, rate-limited; no other data reachable from the link |
+| SEC-14 | Share links | 128-bit random tokens (too long to guess, so no own rate limit; the host may add one), revocable, `noindex`; no other data reachable from the link |
 | SEC-15 | Logging hygiene | No passwords, tokens, full phone numbers or GSTINs in logs; error reference IDs shown to users |
 | SEC-16 | Dependencies | Minimal libraries; `npm audit` and lockfile committed; update monthly |
 | SEC-17 | Backups | Nightly `aws amplifygen3 db dump` from the owner's PC, encrypted, synced to the owner's cloud drive; 30 daily + 12 monthly; monthly restore test (HOSTING_AMPLIFY §5) |

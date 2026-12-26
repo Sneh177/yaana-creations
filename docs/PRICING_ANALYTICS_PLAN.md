@@ -71,7 +71,7 @@ A non-GST bill has no tax split, so taxable value = net amount.
 | M8 | Product page (Admin): "At today's price and cost, you make ₹20.00 (20.0%)". Uses the cost found by M9; with no cost it says "Add a purchase price to see profit". | [NEW] |
 | M9 | **Cost used for a sale:** the average cost; if there is none (0), the product's purchase price; if that is also 0, the cost is **missing**. | [CLARIFY] PNL-04 · Q5 |
 | M9a | **Missing cost is flagged, never treated as a real zero.** The sale still goes through, so the till never stops. The line is stored with cost 0, which reports read as "Cost missing": no profit or margin is shown for it. | [CLARIFY] PNL-03, PNL-07 |
-| M9b | Reports that include such lines show a warning: "3 sales worth ₹1,200 have no cost. Real profit is lower than shown." The product list (Admin) marks products with no cost so they can be fixed **before** they are sold. | [CLARIFY] PNL-03 |
+| M9b | Reports that include such lines show a warning: "3 sales worth ₹1,200 have no cost. Real profit is probably lower than shown." The product list (Admin) marks products with no cost so they can be fixed **before** they are sold. | [CLARIFY] PNL-03 |
 | M9c | Adding a cost later affects future sales only. Past sales keep their stored cost and their flag. | [MVP] PNL-07, PNL-08 |
 | M10 | Damaged or lost stock reduces shop gross profit (PNL-10) but belongs to no sale. The product report therefore shows "Gross profit on sales", then "Less: stock loss", to match the P&L. | [CLARIFY] PNL-03, PNL-10 |
 

@@ -7,6 +7,7 @@ import { getDb } from '@/server/db';
 import { AppError } from '@/server/errors';
 import { validateSession, SESSION_ABSOLUTE_MS } from './auth-service';
 import { can, type Action } from './permissions';
+import { cookieSecure } from './cookie';
 
 export const SESSION_COOKIE = 'yc_session';
 
@@ -14,7 +15,7 @@ export async function setSessionCookie(token: string) {
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.SESSION_COOKIE_SECURE !== 'false', // only plain-http local dev turns this off
+    secure: cookieSecure(),
     path: '/',
     maxAge: SESSION_ABSOLUTE_MS / 1000,
   });
@@ -39,6 +40,7 @@ export async function requireUser() {
 /** For pages: the user may see this page, otherwise show the "not allowed" page. */
 export async function requirePermission(action: Action) {
   const user = await requireUser();
+  if (user.mustChangePw) redirect('/settings/password'); // a password set by the Admin must be replaced first
   if (!can(user, action)) redirect('/not-allowed');
   return user;
 }
@@ -47,6 +49,7 @@ export async function requirePermission(action: Action) {
 export async function authorize(action: Action) {
   const user = await getCurrentUser();
   if (!user) throw new AppError('SESSION_EXPIRED', 'Your session has ended. Please sign in again.');
+  if (user.mustChangePw) throw new AppError('NOT_ALLOWED', 'Please choose your own password first.');
   if (!can(user, action)) throw new AppError('NOT_ALLOWED', 'You do not have permission to do this.');
   return user;
 }
