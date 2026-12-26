@@ -1,0 +1,28 @@
+# Second check of the live app, next to UptimeRobot (docs/HOSTING_RENDER.md). It also wakes the app if it sleeps.
+# A red run means the app did not answer for about 4 minutes; GitHub then emails the owner.
+# shortcut: GitHub starts these runs late or skips some, so UptimeRobot stays the main one. No secrets are used here.
+name: Is the app up
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency: uptime
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Open the health page
+        env:
+          URL: https://yaana-creations.onrender.com/api/health
+          TRIES: 8
+          PAUSE: 15
+        run: |
+          for i in $(seq 1 "$TRIES"); do
+            if body=$(curl -sS -f -m 60 "$URL") && [[ $body == *'"ok":true'* ]]; then echo "Up on try $i"; exit 0; fi
+            echo "Try $i: no good answer"
+            [ "$i" = "$TRIES" ] || sleep "$PAUSE"
+          done
+          echo "::error::The app is down"
+          exit 1

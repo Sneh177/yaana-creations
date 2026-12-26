@@ -75,7 +75,7 @@ export default async function ReportPage({ params, searchParams }: Props) {
         {report.warnings.map((w) => <Alert key={w} tone="warn">{w}</Alert>)}
         {report.missingCost && <p className="text-sm print:hidden"><Link href="/products?show=nocost" className="font-medium text-brand-600 hover:underline">{tr('Show products without a cost')}</Link> {tr('and add their purchase price, so that the next sales have one.')}</p>}
         {simple ? <>
-          <SimpleProfit p={simple} />
+          <SimpleProfit p={simple} withGst={sp.gst === '1'} href={(on) => `${path}?${query(on ? { gst: '1' } : {})}`} />
           <details className="group">
             <summary className="flex h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 font-medium hover:bg-surface-2 [&::-webkit-details-marker]:hidden"><ChevronDown size={18} aria-hidden className="transition-transform group-open:rotate-180" />{tr('See all details')}</summary>
             <div className="mt-4 grid gap-4">{tables}</div>

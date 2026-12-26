@@ -85,13 +85,14 @@ export interface ProfitLoss {
   known: { net: number; profit: number }; // only the lines with a known cost, before stock loss
   expenses: { name: string; amount: number }[]; expenseTotal: number; roundOff: number; netProfit: number;
   missing: Missing;
+  gst: number; // GST on sales less returns: collected for the government, never part of the profit
 }
 export interface Missing { sales: number; value: number; returns: number; returnValue: number }
 
 export async function profitAndLoss(db: Db, b: string, r: Range): Promise<ProfitLoss> {
   const [lines, loss, round, expenses] = await Promise.all([
-    db.$queryRaw<(Record<'sales' | 'returns' | 'cogs' | 'known' | 'value' | 'back', Num> & { n: bigint; m: bigint })[]>`
-      SELECT SUM(taxable) FILTER (WHERE sold) AS sales, -SUM(taxable) FILTER (WHERE NOT sold) AS returns, SUM(cost) AS cogs, SUM(taxable) FILTER (WHERE NOT missing) AS known,
+    db.$queryRaw<(Record<'sales' | 'returns' | 'cogs' | 'known' | 'value' | 'back' | 'gst', Num> & { n: bigint; m: bigint })[]>`
+      SELECT SUM(taxable) FILTER (WHERE sold) AS sales, -SUM(taxable) FILTER (WHERE NOT sold) AS returns, SUM(cost) AS cogs, SUM(taxable) FILTER (WHERE NOT missing) AS known, SUM(cgst + sgst + igst) AS gst,
         COUNT(*) FILTER (WHERE missing AND sold) AS n, SUM(taxable) FILTER (WHERE missing AND sold) AS value,
         COUNT(*) FILTER (WHERE missing AND NOT sold) AS m, -SUM(taxable) FILTER (WHERE missing AND NOT sold) AS back FROM ${saleLines(b, r)} l`,
     db.$queryRaw<{ loss: Num }[]>`SELECT SUM(loss) AS loss FROM ${stockLosses(b, r)} m`,
@@ -104,6 +105,7 @@ export async function profitAndLoss(db: Db, b: string, r: Range): Promise<Profit
   return {
     sales, returns, netSales, cogs, stockLoss, grossProfit, known: { net: known, profit: known - cogs }, expenses, expenseTotal, roundOff, netProfit: grossProfit - expenseTotal + roundOff,
     missing: { sales: Number(l.n), value: paiseOf(l.value), returns: Number(l.m), returnValue: paiseOf(l.back) },
+    gst: paiseOf(l.gst),
   };
 }
 async function expensesByCategory(db: Db, b: string, r: Range) {

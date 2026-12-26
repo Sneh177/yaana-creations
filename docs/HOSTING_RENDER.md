@@ -36,7 +36,7 @@ Never run it in this public repository: anyone could download the files with the
 - Tried on 2026-12-26 from Windows on the live trial shop: 32 s, all counts matched. Recovery into an empty database, with a new site user, worked too. Steps: `ops/backup/README.md`.
 
 ## Keeping it awake
-Waking took 33 s on 2026-12-26. UptimeRobot Free: every 5 minutes, commercial use allowed, no card. Monitor `https://yaana-creations.onrender.com/api/health` only.
+Waking took 33 s on 2026-12-26. UptimeRobot Free: every 5 minutes, commercial use allowed, no card. Monitor `https://yaana-creations.onrender.com/api/health` only. Added by the owner on 2026-12-26 (Up, 5 min). Before that, one 502 at 16:10 while the app was most likely waking: Render Events showed no crash. Second check: `.github/workflows/uptime.yml` in this repository, about every 10 minutes (free for public repositories). GitHub may start it late or skip runs, and switches it off after 60 days without a change to the repository: then press Enable workflow under Actions.
 
 ## Limits
 - Render says free instances are not for production, may restart at any time, sleep after 15 minutes without use, and get 0.1 CPU and 512 MB.

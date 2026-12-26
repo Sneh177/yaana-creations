@@ -239,7 +239,7 @@ for (const { seed, registered, inclusive, roundOff } of [
   for (const [from, to] of ranges) {
     const mine = books.profit(from, to), app = await profitAndLoss(db, b, { from, to }), { sales: _s, returns: _r, ...rest } = mine;
     expect(app, `profit ${from} to ${to}`).toMatchObject(mine); expect(await ledgerProfit(db, b, { from, to }), `ledger ${from} to ${to}`).toEqual(rest);
-    const inside = books.taxes.filter((t) => t.day >= from && t.day <= to), missing = inside.filter((t) => t.side === 'sale' && t.missing);
+    const inside = books.taxes.filter((t) => t.day >= from && t.day <= to), missing = inside.filter((t) => t.side === 'sale' && t.missing); expect(app.gst).toBe(add(inside.filter((t) => t.side === 'sale'), (t) => t.cgst + t.sgst + t.igst));
     expect(app.missing).toEqual({ sales: missing.filter((t) => t.qty > 0).length, value: add(missing.filter((t) => t.qty > 0), (t) => t.taxable), returns: missing.filter((t) => t.qty < 0).length, returnValue: 0 - add(missing.filter((t) => t.qty < 0), (t) => t.taxable) });
 
     const gstReport = (await runReport(db, admin, 'gst', { range: { from, to } })).tables, rows = (t: ReportTable, keys: string[]) => t.rows.map((r) => [...keys, 'taxable', 'cgst', 'sgst', 'igst'].map((k) => r.cells[k])).sort();
