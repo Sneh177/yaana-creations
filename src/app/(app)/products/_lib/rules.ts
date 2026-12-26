@@ -6,7 +6,7 @@ import { marginPercent, mulDiv, parsePaise, parsePercent, parseQty } from '@/lib
 export interface ShopSettings { name: string; gstRegistered: boolean; pricesIncludeGst: boolean }
 
 export interface ProductView {
-  id: string; name: string; category: string; unit: string; barcode: string; sku: string; hsn: string;
+  id: string; name: string; size: string; colour: string; category: string; unit: string; barcode: string; sku: string; hsn: string;
   gst: number; price: number; mrp: number | null; stock: number; low: number; active: boolean; image: number | null;
   hasHistory: boolean; // unit is locked once stock has moved (P8)
   cost?: { purchase: number; avg4: number }; // Admin only: the server leaves this key out for Billing Staff (D-028)
@@ -77,11 +77,36 @@ export function barcodePath(modules: string, height: number, quiet = 11) {
   return [...modules.matchAll(/1+/g)].map((m) => `M${m.index + quiet} 0h${m[0].length}v${height}h-${m[0].length}z`).join('');
 }
 
+// ── Sizes and colours (D-054): each one is a product of its own, with its own stock and barcode ──
+export const SIZE_TYPES = {
+  clothes: { label: 'Clothes (S, M, L, XL)', sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'] },
+  jeans: { label: 'Jeans (28, 30, 32)', sizes: ['26', '28', '30', '32', '34', '36', '38', '40', '42'] },
+  kids: { label: 'Kids (by age)', sizes: ['0-1 Y', '1-2 Y', '2-3 Y', '3-4 Y', '4-5 Y', '5-6 Y', '7-8 Y', '9-10 Y', '11-12 Y', '13-14 Y'] },
+  free: { label: 'Free size', sizes: ['Free size'] },
+} as const;
+export type SizeType = keyof typeof SIZE_TYPES;
+const COLOUR_CODES: Record<string, string> = {
+  Black: '#1c1c1c', White: '#ffffff', Grey: '#8b8f94', 'Navy blue': '#1f2f5c', Blue: '#2563c9', 'Sky blue': '#7cc4ee', Green: '#2e8b45', 'Olive green': '#6b7233', Yellow: '#f5c518', Mustard: '#c9962b',
+  Orange: '#ef7d22', Red: '#d12f2f', Maroon: '#7a1f2e', Pink: '#f08fb4', Purple: '#7a3fa0', Brown: '#7a4a28', Beige: '#dcc7a1', Cream: '#fbf1d7',
+};
+export const COLOURS = Object.keys(COLOUR_CODES);
+/** The code to draw a colour with. "Dark green" is drawn as Green; null when no part of the name is known. */
+export const colourCode = (name: string) => COLOUR_CODES[name] ?? COLOUR_CODES[colourText(name.trim().split(/\s+/).at(-1) ?? '')] ?? null;
+export const MAX_VARIANTS = 60;
+const tidy = (s: string) => s.trim().replace(/\s+/g, ' ');
+/** One spelling for each size and colour ("xl" = "XL", "BLACK" = "Black"), so the reports count them together. */
+export const sizeText = (s: string) => { const t = tidy(s).toUpperCase(); return t === 'FREE SIZE' ? 'Free size' : t; };
+export const colourText = (s: string) => { const t = tidy(s).toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+const ending = (v: { size: string; colour: string }) => [v.colour, v.size].filter(Boolean).map((x) => `, ${x}`).join('');
+/** "Cotton Shirt" + Black + M = "Cotton Shirt, Black, M". A name that already ends so stays as it is. */
+export const fullName = (name: string, v: { size: string; colour: string }) => (name.toLowerCase().endsWith(ending(v).toLowerCase()) ? name : name + ending(v));
+export const baseName = (p: { name: string; size: string; colour: string }) => { const e = ending(p); return e && p.name.endsWith(e) ? p.name.slice(0, -e.length) : p.name; };
+
 // ── Checking a product (form and import use the same rules) ─────
-export const FIELDS = ['name', 'category', 'unit', 'barcode', 'sku', 'hsn', 'gst', 'purchase', 'price', 'mrp', 'stock', 'low'] as const;
+export const FIELDS = ['name', 'size', 'colour', 'category', 'unit', 'barcode', 'sku', 'hsn', 'gst', 'purchase', 'price', 'mrp', 'stock', 'low'] as const;
 export type Field = (typeof FIELDS)[number];
 export type RawProduct = Record<Field, string>;
-export const EMPTY: RawProduct = { name: '', category: '', unit: 'PCS', barcode: '', sku: '', hsn: '', gst: '5', purchase: '', price: '', mrp: '', stock: '', low: '5' };
+export const EMPTY: RawProduct = { name: '', size: '', colour: '', category: '', unit: 'PCS', barcode: '', sku: '', hsn: '', gst: '5', purchase: '', price: '', mrp: '', stock: '', low: '5' };
 
 const MAX_MONEY = 99_999_999_999_999; // paise: the largest amount the database holds
 export type ProductValues = Omit<ProductView, 'id' | 'active' | 'hasHistory' | 'cost' | 'image'> & { purchase: number };
@@ -99,8 +124,11 @@ export function checkProduct(raw: RawProduct, others: Pick<ProductView, 'name' |
   const MONEY = 'Enter an amount in rupees, like 120 or 99.50';
   const QTY = 'Enter a quantity, like 10 or 2.5';
 
+  const size = sizeText(t.size), colour = colourText(t.colour), name = fullName(t.name, { size, colour });
   if (!t.name) errors.name = 'Enter the product name';
-  else if (t.name.length > 120) errors.name = 'Use 120 letters or fewer';
+  else if (name.length > 120) errors.name = 'Use 120 letters or fewer';
+  if (size.length > 20) errors.size = 'Use 20 letters or fewer';
+  if (colour.length > 30) errors.colour = 'Use 30 letters or fewer';
   if (t.category.length > 60) errors.category = 'Use 60 letters or fewer';
   if (!UNITS.includes(t.unit)) errors.unit = `Use one of: ${UNITS.join(', ')}`;
   if (/^[\d.]+e\+?\d+$/i.test(t.barcode)) errors.barcode = 'Excel shortened this barcode. Format the column as Text and enter it again';
@@ -114,7 +142,7 @@ export function checkProduct(raw: RawProduct, others: Pick<ProductView, 'name' |
   if (!t.price) errors.price = 'Enter the selling price';
 
   const values: ProductValues = {
-    name: t.name, category: t.category, unit: t.unit, barcode: t.barcode, sku: t.sku, hsn: t.hsn, gst,
+    name, size, colour, category: t.category, unit: t.unit, barcode: t.barcode, sku: t.sku, hsn: t.hsn, gst,
     purchase: amount('purchase', parsePaise, MONEY), price: amount('price', parsePaise, MONEY),
     mrp: amount('mrp', parsePaise, MONEY) || null, stock: amount('stock', parseQty, QTY), low: amount('low', parseQty, QTY),
   };

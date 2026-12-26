@@ -248,7 +248,10 @@ model Product {
   id               String   @id @default(uuid()) @db.Uuid
   businessId       String   @db.Uuid
   categoryId       String?  @db.Uuid
-  name             String
+  name             String // ends with the colour and size, so bills and labels show them
+  size             String?
+  colour           String?
+  pictureFromId    String?  @db.Uuid // shows that product's picture when it has none of its own
   sku              String?
   barcode          String?
   unit             String   @default("PCS")
@@ -274,6 +277,8 @@ model Product {
   purchaseLines PurchaseLine[]
   adjustments   StockAdjustment[]
   image         ProductImage?
+  pictureFrom   Product?          @relation("SharedPicture", fields: [pictureFromId], references: [id])
+  pictureFor    Product[]         @relation("SharedPicture")
 
   @@unique([businessId, sku])
   @@unique([businessId, barcode])

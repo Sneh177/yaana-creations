@@ -284,3 +284,16 @@ without payment details, so the app stays portable (plain Next.js + PostgreSQL).
 - The owner's customers pay from the paper bill. A bill settled by UPI used to print a code without an amount; now it holds the UPI payment. Risk accepted: a PAID bill can be scanned and paid again.
 - "Print bill first" in the UPI window saves the bill as paid by UPI and prints it as still to pay (`/print/invoice/<id>?pay=1`), without the PAID stamp. WhatsApp is not opened then, because the shared bill says PAID.
 - Limit: the app cannot see whether the money came. If it did not, the Admin cancels the bill.
+
+## D-054 · 2026-12-26 · Asked by the owner: optional size and colour, to see which sell most (replaces "no size or colour variants")
+- Both are optional. Size types: Clothes, Jeans, Kids (by age), Free size; other sizes and colours can be typed.
+- **Each size and colour is a product of its own**, with its own stock, cost and barcode, named "Cotton Shirt, Black, M". So a scan already says the size, and billing, stock, purchases, returns, labels and the ledger work unchanged. The form adds up to 60 at once, all or none.
+- Sizes added together share one stored picture (`pictureFromId`); a product can still get its own.
+- Reports "Sales by size" and "Sales by colour" and two graphs on Reports, by pieces, less returns. They use the size and colour the product has today, so marking an old product also counts its earlier sales.
+- Limits: a new size of an existing product is added as a new product (the details are typed again); a price change is made on each size.
+- Migration `20261226180000_product_size_colour`: adds three empty columns, changes no data. It goes to the live database before the push.
+- Colour names are shown with a dot of the colour; the codes are fixed in the app (`COLOUR_CODES`), typed names use the last word they share ("Dark green" = green). Reports opens with four plain figures (You sold, These items cost you, Your expenses, You earned) in place of the Profit graph.
+
+## D-055 · 2026-12-26 · Asked by the owner: their own round logo in the app (replaces the Seal logo of D-026)
+- Sign-in page: `public/brand/logo-round.webp`. Menu, browser tab and phone icon: only its YC sign (`sign-round.png`, `icon-*.png`), because the full picture cannot be read at that size. The name beside it is the drawn "YANA CREATIONS".
+- The owner confirmed the spelling "YANA" (2026-12-26), so the app shows "Yana Creations". The repository, web address and database keep "yaana". The logo and shop name on bills are shop settings.

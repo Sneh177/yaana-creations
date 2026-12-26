@@ -2,6 +2,7 @@
 // The two charts of the app: columns over time and ranked bars. One series each, so one brand colour and no legend.
 import { useState } from 'react';
 import { cn } from '@/components/ui';
+import { ColourDot } from '@/components/colour-dot';
 import { Thumb } from '@/components/thumb';
 import { rupees } from '@/lib/money';
 
@@ -39,7 +40,7 @@ export function ColumnChart({ points, label, empty }: { points: Point[]; label: 
   );
 }
 
-export interface Bar { key: string; name: string; value: number; hint?: string; product?: { id: string; image: number | null } }
+export interface Bar { key: string; name: string; value: number; text?: string; colour?: string; hint?: string; product?: { id: string; image: number | null } }
 /** Name, bar and value in words, so nothing needs a hover. A minus is written and drawn in the error colour. */
 export function RankedBars({ rows, label, empty }: { rows: Bar[]; label: string; empty: string }) {
   if (rows.every((r) => !r.value)) return <p className="px-4 py-16 text-center text-ink-2">{empty}</p>;
@@ -50,7 +51,7 @@ export function RankedBars({ rows, label, empty }: { rows: Bar[]; label: string;
         <li key={r.key} className="flex items-center gap-3">
           {r.product && <Thumb {...r.product} className="size-11" />}
           <div className="min-w-0 flex-1">
-            <p className="flex items-baseline justify-between gap-3"><span className="truncate font-medium">{r.name}</span><span className={cn('tnum font-semibold whitespace-nowrap', r.value < 0 && 'text-err')}>{rupees(r.value)}</span></p>
+            <p className="flex items-baseline justify-between gap-3"><span className="flex min-w-0 items-center gap-2 font-medium">{r.colour && <ColourDot name={r.colour} className="size-4" />}<span className="truncate">{r.name}</span></span><span className={cn('tnum font-semibold whitespace-nowrap', r.value < 0 && 'text-err')}>{r.text ?? rupees(r.value)}</span></p>
             <div aria-hidden className="mt-1 h-2.5 rounded-r-[4px] bg-surface-3"><div className={cn('h-full rounded-r-[4px]', r.value < 0 ? 'bg-err' : 'bg-brand-500')} style={{ width: `max(2px, ${(Math.abs(r.value) / most) * 100}%)` }} /></div>
             {r.hint && <p className="mt-0.5 text-xs text-ink-2">{r.hint}</p>}
           </div>

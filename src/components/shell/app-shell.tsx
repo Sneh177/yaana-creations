@@ -96,9 +96,8 @@ export function AppShell({ groups, user, logout, children }: Props) {
       {/* Desktop sidebar */}
       <aside className={cn('on-dark hidden shrink-0 flex-col bg-brand-900 transition-[width] duration-150 md:flex md:print:hidden', rail ? 'w-rail' : 'w-sidebar')}>
         <div className={cn('flex h-header items-center border-b border-side-line', rail ? 'justify-center' : 'justify-between px-4')}>
-          <Link href="/dashboard" aria-label={tr('Yaana Creations — dashboard')}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {rail ? <img src="/brand/symbol-dark.svg" alt="" width={36} height={36} /> : <img src="/brand/logo-horizontal-dark.svg" alt={tr('Yaana Creations')} width={134} height={52} />}
+          <Link href="/dashboard" aria-label={tr('Yana Creations — dashboard')}>
+            <Brand small={rail} />
           </Link>
         </div>
         {nav(rail)}
@@ -116,8 +115,7 @@ export function AppShell({ groups, user, logout, children }: Props) {
         className="on-dark m-0 h-dvh max-h-none w-[min(280px,85vw)] max-w-none bg-brand-900 p-0 backdrop:bg-[rgba(36,28,20,.45)] md:hidden">
         <div className="flex h-full flex-col">
           <div className="flex h-header items-center justify-between border-b border-side-line px-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo-horizontal-dark.svg" alt={tr('Yaana Creations')} width={134} height={52} />
+            <Brand />
             <button onClick={() => setMobileOpen(false)} aria-label={tr('Close menu')} className="grid size-10 place-items-center rounded-md text-side-ink hover:bg-side-hover"><X size={20} /></button>
           </div>
           {nav(false)}
@@ -128,7 +126,7 @@ export function AppShell({ groups, user, logout, children }: Props) {
       <div className="flex min-w-0 flex-1 flex-col print:block">
         <header className="flex h-header shrink-0 items-center gap-3 border-b border-line bg-surface px-4 print:hidden md:px-6">
           <button ref={menuButton} onClick={() => setMobileOpen(true)} aria-label={tr('Open menu')} aria-haspopup="dialog" className="grid size-10 place-items-center rounded-md hover:bg-surface-2 md:hidden"><Menu size={20} /></button>
-          <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{current ? tr(current.label) : 'Yaana Creations'}</h1>
+          <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{current ? tr(current.label) : 'Yana Creations'}</h1>
           <LanguageSwitch />
         </header>
         <main id="main" className={cn('relative min-h-0 flex-1 overflow-y-auto print:overflow-visible', onPos ? '' : 'p-4 md:p-6 print:p-0 md:print:p-0')}>{children}</main>
@@ -136,3 +134,9 @@ export function AppShell({ groups, user, logout, children }: Props) {
     </div>
   );
 }
+
+/** The YC sign of the owner's logo, and the name beside it where there is room. The picture itself is too fine for this size. */
+/* eslint-disable @next/next/no-img-element */
+const Brand = ({ small }: { small?: boolean }) => (
+  <span className="flex items-center gap-2.5"><img src="/brand/sign-round.png" alt="" width={small ? 40 : 46} height={small ? 40 : 46} />{!small && <img src="/brand/wordmark-dark.svg" alt="Yana Creations" width={91} height={44} />}</span>
+);

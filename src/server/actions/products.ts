@@ -5,13 +5,15 @@ import { toXlsx } from '@/lib/xlsx';
 import { runAction } from '@/server/action';
 import { zId } from '@/server/services/core';
 import * as products from '@/server/services/products';
-import { FIELDS, SHOWS, type Field, type Filter, type RawProduct } from '@/app/(app)/products/_lib/rules';
+import { FIELDS, MAX_VARIANTS, SHOWS, type Field, type Filter, type RawProduct } from '@/app/(app)/products/_lib/rules';
 
 const raw = z.object(Object.fromEntries(FIELDS.map((f) => [f, z.string().max(200)])) as Record<Field, z.ZodString>);
 const product = z.object({ id: zId, raw, active: z.boolean() });
 type ProductInput = { id: string; raw: RawProduct; active: boolean };
 export async function createProduct(input: ProductInput) { return runAction('product.manage', product, input, ({ db, user }, v) => products.createProduct(db, user, v)); }
 export async function updateProduct(input: ProductInput) { return runAction('product.manage', product, input, ({ db, user }, v) => products.updateProduct(db, user, v)); }
+const variants = z.object({ raw, active: z.boolean(), variants: z.array(z.object({ id: zId, size: z.string().max(200), colour: z.string().max(200), stock: z.string().max(200) })).min(1).max(MAX_VARIANTS, `Add up to ${MAX_VARIANTS} at a time.`) });
+export async function createVariants(input: { raw: RawProduct; active: boolean; variants: products.Variant[] }) { return runAction('product.manage', variants, input, ({ db, user }, v) => products.createVariants(db, user, v)); }
 
 const category = z.object({ id: zId.optional(), name: z.string().trim().min(1, 'Enter a name').max(60, 'Use 60 letters or fewer') });
 export async function saveCategory(input: { id?: string; name: string }) { return runAction('product.manage', category, input, ({ db, user }, v) => products.saveCategory(db, user, v)); }

@@ -10,7 +10,7 @@ import { percent, qty, rupees } from '@/lib/money';
 import { exportProducts, findBarcode } from '@/server/actions/products';
 import type { CategoryView } from '@/server/services/products';
 import { filterParams } from '../_lib/filter';
-import { customerPays, unitCost, type Filter, type ProductView, type ShopSettings, type Show } from '../_lib/rules';
+import { baseName, customerPays, unitCost, type Filter, type ProductView, type ShopSettings, type Show } from '../_lib/rules';
 import { CameraScan } from './camera-scan';
 import { CategoriesDialog, FIRST_CATEGORIES } from './categories-dialog';
 import { download, ImportDialog } from './import-dialog';
@@ -73,12 +73,13 @@ export function ProductsScreen({ rows, total, page, pageSize, filter, categories
     e.currentTarget.select(); // the next scan replaces this one
     void scanned(code);
   }
-  function saved(p: ProductView, old: ProductView | undefined, print: boolean) {
+  function saved(list: ProductView[], old: ProductView | undefined, print: boolean) {
+    const p = list[0]!, name = list.length > 1 ? baseName(p) : p.name;
     const label = (x: ProductView) => `${customerPays(x.price, x.gst, shop)} ${x.mrp}`;
     if (!print && old?.barcode && p.barcode && label(old) !== label(p)) setReprint((l) => [...l.filter((x) => x.id !== p.id), p]);
-    setOpen(print ? { kind: 'labels', products: [p] } : null);
-    if (old) router.refresh(); else setFilter({ ...NO_FILTER, text: p.name, show: p.active ? 'active' : 'inactive' });
-    toast({ tone: 'ok', message: `${p.name} ${old ? 'updated' : 'added'}` });
+    setOpen(print ? { kind: 'labels', products: list } : null);
+    if (old) router.refresh(); else setFilter({ ...NO_FILTER, text: name, show: p.active ? 'active' : 'inactive' });
+    toast({ tone: 'ok', message: list.length > 1 ? `${name}: ${list.length} products added` : `${name} ${old ? 'updated' : 'added'}` });
   }
   async function exportExcel() {
     const r = await exportProducts(filter).catch(() => null);
@@ -167,7 +168,7 @@ export function ProductsScreen({ rows, total, page, pageSize, filter, categories
         </Panel>
       </div>
 
-      {open?.kind === 'product' && <ProductDrawer product={open.product} barcode={open.barcode} categories={categories.length ? categories.map((c) => c.name) : FIRST_CATEGORIES} shop={shop} onSave={(p, print) => saved(p, open.product, print)} onPrint={(p) => setOpen({ kind: 'labels', products: [p] })} onClose={close} />}
+      {open?.kind === 'product' && <ProductDrawer product={open.product} barcode={open.barcode} categories={categories.length ? categories.map((c) => c.name) : FIRST_CATEGORIES} shop={shop} onSave={(list, print) => saved(list, open.product, print)} onPrint={(p) => setOpen({ kind: 'labels', products: [p] })} onClose={close} />}
       {open?.kind === 'labels' && <LabelsDialog products={open.products} amounts={open.amounts} start={shop.labelLayout} shop={shop} onClose={close} />}
       {open?.kind === 'categories' && <CategoriesDialog categories={categories} onClose={() => setOpen(null)} />}
       {open?.kind === 'import' && <ImportDialog onClose={() => setOpen(null)} onImported={(n) => { setFilter(NO_FILTER); router.refresh(); setOpen(null); toast({ tone: 'ok', message: `${n} ${n === 1 ? 'product' : 'products'} added` }); }} />}

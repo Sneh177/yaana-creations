@@ -15,7 +15,9 @@ import { receivePayment } from '@/server/services/payments';
 import { cancelPurchase, createPurchase, createPurchaseReturn } from '@/server/services/purchases';
 import { toXlsx } from '@/lib/xlsx';
 import { readXlsx } from '../xlsx';
-import { agrees, bestSellers, isReport, ledgerProfit, profitAndLoss, readAsk, readRange, reportSheet, REPORTS, reportsFor, runReport, salesByPeriod, type ReportId, type ReportTable } from '@/server/services/reports';
+import { agrees, bestSellers, isReport, ledgerProfit, profitAndLoss, readAsk, readRange, reportCharts, reportSheet, REPORTS, reportsFor, runReport, salesByPeriod, type ReportId, type ReportTable } from '@/server/services/reports';
+import { EMPTY } from '@/app/(app)/products/_lib/rules';
+import { createVariants } from '@/server/services/products';
 import { createSalesReturn } from '@/server/services/returns';
 import { makeBusiness, makeUser, testDb, wipe } from '../helpers';
 
@@ -34,6 +36,18 @@ async function shop(name: string, o: { gst?: boolean; inclusive?: boolean } = {}
 }
 const setUp = async (o?: { gst?: boolean; inclusive?: boolean }) => { const s = await shop('a', o); b = s.id; admin = s.admin; staff = s.staff; supplier = s.supplier; customer = s.customer; };
 beforeEach(async () => { await wipe(db); await setUp(); });
+
+it('which size and which colour sold most, less returns; products without one come last and stay off the graphs (D-054)', async () => {
+  const made = await createVariants(db, admin, { raw: { ...EMPTY, name: 'Shirt', price: '100', gst: '0', purchase: '40' }, active: true, variants: [['M', 'Black'], ['L', 'Black'], ['M', 'Blue']].map(([size, colour]) => ({ id: uuid(), size: size!, colour: colour!, stock: '50' })) });
+  const [blackM, blackL, blueM] = made.map((p) => p.id) as [string, string, string], plain = await product('Belt', 100, 10);
+  const bill = await sell([[blackM, 3], [blackL, 4], [blueM, 5], [plain, 9]]); await giveBack(bill.id, 3, 1);
+  const today = new Date(Date.now() + 19_800_000).toISOString().slice(0, 10), range = { from: today, to: today };
+  const rows = async (id: ReportId) => (await runReport(db, admin, id, { range })).tables[0]!.rows.map((r) => [r.cells.name, r.cells.qty]);
+  expect(await rows('sales-sizes')).toEqual([['M', 7000], ['L', 4000], ['No size', 9000]]);
+  expect(await rows('sales-colours')).toEqual([['Black', 7000], ['Blue', 4000], ['No colour', 9000]]);
+  const c = await reportCharts(db, admin, range);
+  expect([c.sizes, c.colours]).toEqual([[{ name: 'M', qty: 7000, net: 70_000 }, { name: 'L', qty: 4000, net: 40_000 }], [{ name: 'Black', qty: 7000, net: 70_000 }, { name: 'Blue', qty: 4000, net: 40_000 }]]);
+});
 afterEach(() => { vi.useRealTimers(); });
 afterAll(() => db.$disconnect());
 
@@ -267,7 +281,7 @@ describe('a mixed three months', () => {
 
     const foot = async (id: ReportId, key: string, table = 0) => (await run(id, all)).tables[table]!.foot[0]!.cells[key];
     for (const id of ['profit-products', 'profit-bills'] as const) { const [t] = (await run(id, all)).tables; expect([(t!.foot[0]!.cells.net as number) + (t!.foot[1]!.cells.net as number), t!.foot[3]!.cells.profit], id).toEqual([whole.netSales, whole.grossProfit]); }
-    expect(await foot('sales-products', 'net')).toBe(whole.netSales); expect(await foot('gst', 'taxable')).toBe(whole.netSales);
+    for (const id of ['sales-products', 'sales-sizes', 'sales-colours'] as const) expect(await foot(id, 'net'), id).toBe(whole.netSales); expect(await foot('gst', 'taxable')).toBe(whole.netSales);
     const total = await foot('sales', 'total'); expect(await foot('sales-modes', 'net')).toBe(total); expect(await foot('sales-staff', 'net')).toBe(total);
     expect(await foot('purchases-suppliers', 'total')).toBe(await foot('purchases', 'total')); expect(await foot('expenses', 'amount')).toBe(whole.expenseTotal);
 

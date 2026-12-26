@@ -30,7 +30,7 @@ for (const [picture, name, category, purchase, price, mrp, stock] of [
   ['dupatta', 'Women’s Silk Dupatta', 'Women', '180', '349', '449', '25'],
   ['kids-tshirt', 'Kids’ Star T-Shirt', 'Kids', '140', '299', '349', '6'],
 ]) {
-  const p = await createProduct(db, actor, { id: id(), active: true, raw: { name, category, unit: 'PCS', barcode: await issueBarcode(db, businessId), sku: '', hsn: '', gst: '0', purchase, price, mrp, stock, low: '5' } });
+  const p = await createProduct(db, actor, { id: id(), active: true, raw: { name, size: '', colour: '', category, unit: 'PCS', barcode: await issueBarcode(db, businessId), sku: '', hsn: '', gst: '0', purchase, price, mrp, stock, low: '5' } });
   await saveProductImage(db, actor, p.id, new Uint8Array(readFileSync(new URL(`demo/${picture}.jpg`, import.meta.url))));
   products.push({ id: p.id, purchase, price });
 }

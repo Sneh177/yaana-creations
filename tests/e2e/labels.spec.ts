@@ -7,7 +7,7 @@ import { picture, readEan13, readQr } from './decode';
 
 test.use({ deviceScaleFactor: 4, viewport: { width: 1000, height: 1200 } });
 const MM = 96 / 25.4, shop = { name: 'Yaana Creations', gstRegistered: true, pricesIncludeGst: true };
-const product = (o: Partial<ProductView> = {}): ProductView => ({ id: 'p', name: 'Cotton Kurta', category: '', unit: 'PCS', barcode: '2000000000015', sku: '', hsn: '', gst: 500, price: 49_900, mrp: null, image: null, stock: 0, low: 0, active: true, hasHistory: false, ...o });
+const product = (o: Partial<ProductView> = {}): ProductView => ({ id: 'p', name: 'Cotton Kurta', size: '', colour: '', category: '', unit: 'PCS', barcode: '2000000000015', sku: '', hsn: '', gst: 500, price: 49_900, mrp: null, image: null, stock: 0, low: 0, active: true, hasHistory: false, ...o });
 const LONG = 'Embroidered Anarkali Kurta Set with Dupatta, royal blue and gold, size XXL', GUJ = 'સુતરાઉ કુર્તી, વાદળી રંગ, મોટી સાઇઝ';
 const show = async (page: Page, html: string) => { await page.emulateMedia({ media: 'print' }); await page.setContent(html); };
 

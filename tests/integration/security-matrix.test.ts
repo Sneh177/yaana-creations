@@ -27,7 +27,7 @@ const ACTIONS: Record<string, Record<string, Need>> = {
   'server/actions/lookups.ts': { findParties: 'customer.manage' },
   'server/actions/parties.ts': { saveParty: 'customer.manage', setPartyActive: 'supplier.manage' },
   'server/actions/payments.ts': { saveReceived: 'payment.receive', savePaid: 'payment.pay', cancelPayment: 'payment.pay', loadDues: 'payment.receive' },
-  'server/actions/products.ts': { createProduct: 'product.manage', updateProduct: 'product.manage', saveCategory: 'product.manage', issueBarcode: 'product.manage', findBarcode: 'product.view', importProducts: 'product.manage', exportProducts: 'product.manage' },
+  'server/actions/products.ts': { createProduct: 'product.manage', createVariants: 'product.manage', updateProduct: 'product.manage', saveCategory: 'product.manage', issueBarcode: 'product.manage', findBarcode: 'product.view', importProducts: 'product.manage', exportProducts: 'product.manage' },
   'server/actions/purchases.ts': { savePurchase: 'purchase.manage', cancelPurchase: 'purchase.manage', returnPurchase: 'purchase.manage' },
   'server/actions/returns.ts': { saveReturn: 'return.create' },
   'server/actions/settings.ts': { saveShop: 'settings.manage', saveBilling: 'settings.manage', savePrinting: 'settings.manage', saveOther: 'settings.manage', saveSeries: 'settings.manage', saveAccount: 'settings.manage', setOpeningBalance: 'settings.manage', setAccountActive: 'settings.manage' },

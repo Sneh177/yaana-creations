@@ -270,6 +270,6 @@ Until confirmed, we use the defaults shown; all are settings or isolated code so
 ## 7. Explicitly not in the MVP (moved to the roadmap)
 Multi-business / SaaS / subscriptions · more roles or custom permissions · estimates/quotations · sales/purchase orders ·
 delivery challans · journals, chart of accounts, balance sheet, bank reconciliation · GSTR-1/3B filing files · e-invoice /
-e-way bill · multiple warehouses · batch/expiry/serial numbers · product variants · forecasting · party-wise price lists ·
+e-way bill · multiple warehouses · batch/expiry/serial numbers · forecasting · party-wise price lists ·
 loyalty program · automated/bulk WhatsApp or SMS · mobile OTP / Google login · offline mode · restaurant KOT/tables ·
 multi-language UI (prepared, not translated) · direct ESC/POS printing without the print dialog.

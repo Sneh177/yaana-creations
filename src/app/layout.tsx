@@ -12,7 +12,7 @@ import { getDict } from '@/i18n/server';
 import { ToastProvider } from '@/components/ui/overlays';
 
 export const metadata: Metadata = {
-  title: { default: 'Yaana Creations', template: '%s · Yaana Creations' },
+  title: { default: 'Yana Creations', template: '%s · Yana Creations' },
   description: 'Billing and stock for your shop',
   robots: { index: false, follow: false },
 };

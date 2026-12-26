@@ -19,7 +19,7 @@ const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) }
 
 let business = await db.business.findFirst({ orderBy: { createdAt: 'asc' } }); // the first shop: browser tests add their own ones
 business ??= await db.business.create({
-  data: { name: 'Yaana Creations', stateCode: '24', address: 'Anand, Gujarat', gstRegistered: false },
+  data: { name: 'Yana Creations', stateCode: '24', address: 'Anand, Gujarat', gstRegistered: false },
 });
 
 for (const u of [

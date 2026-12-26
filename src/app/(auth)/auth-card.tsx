@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { LanguageSwitch } from '@/i18n/client';
 import { getTr } from '@/i18n/server';
 
-/** Direction B sign-in layout: deep-brown dotted background, centred white card, stacked logo. */
+/** Direction B sign-in layout: deep-brown dotted background, centred white card, the owner’s round logo. */
 export async function AuthCard({ title, subtitle, wide, children }: { title: string; subtitle: string; wide?: boolean; children: ReactNode }) {
   const tr = await getTr();
   return (
@@ -11,7 +11,7 @@ export async function AuthCard({ title, subtitle, wide, children }: { title: str
         <LanguageSwitch className="mb-5 ml-auto w-fit" />
         <div className="mb-6 grid justify-items-center gap-4 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo-stacked.svg" alt={tr('Yaana Creations')} width={120} height={132} />
+          <img src="/brand/logo-round.webp" alt={tr('Yana Creations')} width={200} height={200} />
           <div>
             <h1 className="text-xl font-semibold">{title}</h1>
             <p className="text-ink-2">{subtitle}</p>

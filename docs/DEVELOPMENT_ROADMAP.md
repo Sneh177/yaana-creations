@@ -50,7 +50,7 @@ Free AWS account set up by the owner; Amplify Basic deploy; live smoke test (tra
 | Access | More roles (accountant, inventory manager), custom permissions, mobile OTP / Google login |
 | Sales | Estimates/quotations, sales orders, delivery challans, party-wise price lists, loyalty points |
 | Purchases | Purchase orders |
-| Inventory | Multiple warehouses/branches, batch & expiry, serial numbers, variants (size/colour), forecasting, bulk price edit |
+| Inventory | Multiple warehouses/branches, batch & expiry, serial numbers, forecasting, bulk price edit |
 | Accounting | Journal entries, chart of accounts, balance sheet, bank reconciliation, period lock |
 | GST | GSTR-1/GSTR-3B filing files, e-invoice (IRN), e-way bill, composition "Bill of Supply", cess, TCS/TDS |
 | Printing | Direct ESC/POS printing (no print dialog), custom invoice fields/templates, A5 layout |

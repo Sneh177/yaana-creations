@@ -2,6 +2,9 @@
 
 _Last updated: 2026-12-26_
 
+## Pushed 2026-12-26: sizes and colours (D-054), own logo and the name Yana Creations (D-055)
+Optional size and colour per product, and best-selling sizes and colours in Reports. The migration is on the live trial database (`yaana_trial`); `neondb` gets it with its first setup. Owner to do: shop name and logo in the live Settings.
+
 ## Now: demo version ready for the owner (2026-12-26)
 Committed locally on 2026-12-26 with the owner's approval, **not pushed**. Built on top of Phase 8, decisions D-038 to D-049:
 - Product pictures (products, billing cards, bill list) · till with Cash and UPI only · price per bill from the product card · simple dashboard with two

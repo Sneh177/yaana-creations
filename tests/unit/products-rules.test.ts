@@ -6,13 +6,14 @@ import {
 } from '@/app/(app)/products/_lib/rules';
 import { toXlsx } from '@/lib/xlsx';
 import { readXlsx } from '../xlsx';
+import { baseName, colourText, fullName, sizeText } from '@/app/(app)/products/_lib/rules';
 import { checkImport, parseCsv, productSheet, templateCsv } from '@/app/(app)/products/_lib/csv';
 import { labelSheet, LAYOUTS, type LayoutId } from '@/app/(app)/products/_lib/labels';
 
 const incl: ShopSettings = { name: 'Test shop', gstRegistered: true, pricesIncludeGst: true };
 const excl = { ...incl, pricesIncludeGst: false };
 const unregistered = { ...incl, gstRegistered: false };
-const make = (over: Partial<ProductView> = {}): ProductView => ({
+const make = (over: Partial<ProductView> = {}): ProductView => ({ size: '', colour: '',
   id: 'p1', name: 'Soap', category: 'Personal care', unit: 'PCS', barcode: '8901234500064', sku: 'PC-1', hsn: '', gst: 1800, price: 11800, mrp: null, image: null,
   stock: 10_000, low: 5_000, active: true, hasHistory: true, cost: { purchase: 8000, avg4: 800_000 }, ...over,
 });
@@ -149,8 +150,8 @@ describe('CSV import and export', () => {
   it('exports a clean Excel list: text stays text, amounts are numbers', () => {
     const rows = readXlsx(toXlsx(productSheet([make({ name: '=cmd()', category: 'A <"B"> & C', active: false })], 'My shop'), (t) => (t === 'Yes' || t === 'No' ? `${t}!` : t)));
     expect([rows[0]![0], rows[1]![0]]).toEqual(['My shop', 'Products']);
-    expect(rows.at(-2)!.slice(0, 3)).toEqual(['Name', 'Category', 'Unit']);
-    expect([rows.at(-1)![0], rows.at(-1)![1], rows.at(-1)![8], rows.at(-1)!.at(-1)]).toEqual(['=cmd()', 'A <"B"> & C', '118.00', 'No!']);
+    expect(rows.at(-2)!.slice(0, 3)).toEqual(['Name', 'Size', 'Colour']);
+    expect([rows.at(-1)![0], rows.at(-1)![3], rows.at(-1)![10], rows.at(-1)!.at(-1)]).toEqual(['=cmd()', 'A <"B"> & C', '118.00', 'No!']);
   });
 });
 
@@ -176,4 +177,10 @@ describe('labels', () => {
   it('never lets a product name become HTML', () => {
     expect(at('A4_24', 1, make({ name: '<img src=x onerror=alert(1)>' }))).not.toContain('<img');
   });
+});
+
+it('one spelling for a size and a colour, and a name that carries them once', () => {
+  expect([sizeText(' xl '), sizeText('free  size'), sizeText('2-3 y'), colourText('NAVY  blue')]).toEqual(['XL', 'Free size', '2-3 Y', 'Navy blue']);
+  const v = { size: 'M', colour: 'Black' };
+  expect([fullName('Shirt', v), fullName('Shirt, Black, M', v), fullName('Shirt', { size: '', colour: '' }), baseName({ name: 'Shirt, Black, M', ...v })]).toEqual(['Shirt, Black, M', 'Shirt, Black, M', 'Shirt', 'Shirt']);
 });

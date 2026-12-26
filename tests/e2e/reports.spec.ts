@@ -14,7 +14,7 @@ async function signIn(page: Page, who: { user: string; pw: string }) {
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).not.toHaveURL(/\/login/);
 }
-const ALL = ['day-summary', 'my-sales', 'sales', 'sales-products', 'sales-modes', 'sales-staff', 'best-sellers', 'sales-trend', 'profit-loss', 'profit-products', 'profit-bills', 'purchases', 'purchases-suppliers', 'expenses', 'stock', 'stock-low', 'stock-movements', 'outstanding', 'gst'];
+const ALL = ['day-summary', 'my-sales', 'sales', 'sales-products', 'sales-sizes', 'sales-colours', 'sales-modes', 'sales-staff', 'best-sellers', 'sales-trend', 'profit-loss', 'profit-products', 'profit-bills', 'purchases', 'purchases-suppliers', 'expenses', 'stock', 'stock-low', 'stock-movements', 'outstanding', 'gst'];
 
 test('Admin opens every report from the list, and each one downloads as Excel', async ({ page }) => {
   test.setTimeout(180_000);
@@ -22,7 +22,7 @@ test('Admin opens every report from the list, and each one downloads as Excel', 
   page.on('pageerror', (e) => errors.push(e.message));
   await signIn(page, ADMIN);
   await page.goto('/reports');
-  for (const name of ['Sales', 'Profit', 'Best-selling products', 'How customers paid']) await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  for (const name of ['Sales', 'Best-selling products', 'Best-selling sizes', 'Best-selling colours', 'How customers paid']) await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   await page.getByText('All detailed reports').click();
   for (const id of ALL) await expect(page.locator(`a[href="/reports/${id}"]`), id).toBeVisible();
   for (const id of ALL) {

@@ -5,23 +5,24 @@ import { Barcode, Camera, Tag } from 'lucide-react';
 import { Alert, Button, Field, Input, Select } from '@/components/ui';
 import { parsePaise, parseQty, percent, plainPaise, plainQty, rupees } from '@/lib/money';
 import type { Result } from '@/server/errors';
-import { createProduct, issueBarcode, updateProduct } from '@/server/actions/products';
+import { createProduct, createVariants, issueBarcode, updateProduct } from '@/server/actions/products';
 import {
-  checkProduct, customerPays, EMPTY, GST_RATES, isRetailBarcode, margin, unitCost, UNITS,
+  baseName, checkProduct, COLOURS, colourText, customerPays, EMPTY, GST_RATES, isRetailBarcode, margin, MAX_VARIANTS, unitCost, UNITS,
   type Field as FieldName, type ProductView, type RawProduct, type ShopSettings,
 } from '../_lib/rules';
 import { CameraScan } from './camera-scan';
 import { PictureField } from './picture-field';
 import { BarcodeImage, Drawer } from './parts';
+import { Chips, combos, NONE_PICKED, stockKey, VariantFields, VariantStock, type Picked } from './variant-fields';
 import { useTr } from '@/i18n/client';
 
 const toRaw = (p: ProductView): RawProduct => ({
-  name: p.name, category: p.category, unit: p.unit, barcode: p.barcode, sku: p.sku, hsn: p.hsn, gst: String(p.gst / 100), price: plainPaise(p.price),
+  name: baseName(p), size: p.size, colour: p.colour, category: p.category, unit: p.unit, barcode: p.barcode, sku: p.sku, hsn: p.hsn, gst: String(p.gst / 100), price: plainPaise(p.price),
   purchase: p.cost?.purchase ? plainPaise(p.cost.purchase) : '', mrp: p.mrp === null ? '' : plainPaise(p.mrp), stock: plainQty(p.stock), low: plainQty(p.low),
 });
 
 const NEW = '+new';
-interface Props { product?: ProductView; barcode?: string; categories: string[]; shop: ShopSettings; onSave: (p: ProductView, print: boolean) => void; onPrint: (p: ProductView) => void; onClose: () => void }
+interface Props { product?: ProductView; barcode?: string; categories: string[]; shop: ShopSettings; onSave: (list: ProductView[], print: boolean) => void; onPrint: (p: ProductView) => void; onClose: () => void }
 
 export function ProductDrawer({ product, barcode = '', categories, shop, onSave, onPrint, onClose }: Props) {
   const tr = useTr();
@@ -33,11 +34,14 @@ export function ProductDrawer({ product, barcode = '', categories, shop, onSave,
   const [camera, setCamera] = useState(false), [newCategory, setNewCategory] = useState(false);
   const [picture, setPicture] = useState<Blob | null | undefined>(); // undefined: not touched, null: remove it
   const [id] = useState(() => product?.id ?? crypto.randomUUID()); // the same id on a retry, so nothing is added twice
+  const [picked, setPickedState] = useState<Picked>(NONE_PICKED), ids = useRef(new Map<string, string>()); // ids: one per size and colour, kept for a retry
+  const setPicked = (p: Picked) => { setPickedState(p); setErrors((e) => ({ ...e, stock: undefined, purchase: undefined })); setAsk(null); setFailed(''); };
+  const list = combos(picked), many = list.length > 1; // one size or colour is saved like any product and may keep its printed barcode
   const thenPrint = useRef(false); // labels show what is saved, so changes are saved first
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState('');
 
   const set = (f: FieldName, v: string) => { setRaw((r) => ({ ...r, [f]: v })); setErrors((e) => ({ ...e, [f]: undefined })); setAsk(null); setFailed(''); };
-  const dirty = picture !== undefined || active !== (product?.active ?? true) || (Object.keys(raw) as FieldName[]).some((f) => raw[f] !== start[f]);
+  const dirty = picture !== undefined || list.length > 0 || active !== (product?.active ?? true) || (Object.keys(raw) as FieldName[]).some((f) => raw[f] !== start[f]);
   const close = () => (dirty ? setAsk('discard') : onClose()); // only the Discard button loses changes, never a second Esc
 
   const price = parsePaise(raw.price), mrp = parsePaise(raw.mrp), gst = Number(raw.gst) * 100;
@@ -59,9 +63,9 @@ export function ProductDrawer({ product, barcode = '', categories, shop, onSave,
     } catch { setAsk(null); setFailed('No connection. Please try again.'); } finally { setBusy(false); }
   }
   /** The picture goes up after the product is saved. If that fails, Save can be pressed again: the same id never adds a second product. */
-  async function withPicture(r: Result<ProductView>): Promise<Result<ProductView>> {
+  async function withPicture(r: Result<ProductView[]>): Promise<Result<ProductView[]>> {
     if (!r.ok || picture === undefined) return r;
-    const sent = (await (await fetch(`/products/${id}/image`, picture ? { method: 'POST', body: picture } : { method: 'DELETE' })).json()) as Result<null>;
+    const sent = (await (await fetch(`/products/${r.data[0]!.id}/image`, picture ? { method: 'POST', body: picture } : { method: 'DELETE' })).json()) as Result<null>;
     return sent.ok ? r : sent;
   }
   function save(e?: FormEvent) {
@@ -69,10 +73,16 @@ export function ProductDrawer({ product, barcode = '', categories, shop, onSave,
     if (busy) return;
     if (e) thenPrint.current = false;
     // Stock is changed only through stock movements, so an existing product keeps its quantity.
-    const { errors: found, values } = checkProduct(product ? { ...raw, stock: '' } : raw, []); // the server also looks for the same SKU or barcode
-    if (show(found)) return;
+    const one = { ...raw, ...(!product && list[0]), ...(product && { stock: '' }) };
+    if (many && list.length > MAX_VARIANTS) return setFailed(`Add up to ${MAX_VARIANTS} at a time.`);
+    const variants = many ? list.map((v) => ({ ...v, stock: picked.stock[stockKey(v.size, v.colour)] ?? '' })) : [];
+    const checks = (many ? variants.map((v) => ({ ...raw, ...v, barcode: '', sku: '' })) : [one]).map((r) => checkProduct(r, [])); // the server also looks for the same SKU or barcode
+    const values = checks[0]!.values;
+    if (show(Object.assign({}, ...checks.map((c) => c.errors)))) return;
     if (values.price === 0 && ask !== 'zero') { setAsk('zero'); return; }
-    void run(() => (product ? updateProduct : createProduct)({ id, raw, active }).then(withPicture), (p) => onSave(p, thenPrint.current));
+    const idOf = (key: string) => { if (!ids.current.has(key)) ids.current.set(key, crypto.randomUUID()); return ids.current.get(key)!; };
+    void run(() => (many ? createVariants({ raw, active, variants: variants.map((v) => ({ ...v, id: idOf(stockKey(v.size, v.colour)) })) })
+      : (product ? updateProduct : createProduct)({ id, raw: one, active }).then((r) => (r.ok ? { ...r, data: [r.data] } : r))).then(withPicture), (saved) => onSave(saved, thenPrint.current));
   }
 
   const props = (f: FieldName) => ({ id: `p-${f}`, value: raw[f], 'aria-invalid': !!errors[f], 'aria-describedby': errors[f] ? `p-${f}-error` : undefined });
@@ -93,7 +103,7 @@ export function ProductDrawer({ product, barcode = '', categories, shop, onSave,
     }>
       {/* Scanners press Enter after the code; in any box that must not save the form. */}
       <form id="product-form" onSubmit={save} noValidate className="grid gap-4" onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault(); }}>
-        <Field label={tr('Product name')} htmlFor="p-name" error={errors.name}>{input('name', { placeholder: tr('e.g. Cotton Kurta, blue, M') })}</Field>
+        <Field label={tr('Product name')} htmlFor="p-name" error={errors.name}>{input('name', { placeholder: tr('e.g. Cotton Kurta') })}</Field>
         <PictureField product={product} value={picture} onChange={setPicture} />
         <div className="grid grid-cols-2 items-start gap-4">
           <Field label={tr('Category')} optional htmlFor="p-category" error={errors.category}>
@@ -106,7 +116,12 @@ export function ProductDrawer({ product, barcode = '', categories, shop, onSave,
           </Field>
         </div>
 
-        <Field label={tr('Barcode')} optional htmlFor="p-barcode" error={errors.barcode} hint={tr('Scan or type the code on the pack. No code? Generate one.')}>
+        {product ? <div className="grid gap-4">
+          <Field label={tr('Size')} optional htmlFor="p-size" error={errors.size}>{input('size', { placeholder: tr('e.g. M or 32'), maxLength: 20 })}</Field>
+          <Chips label={tr('Colour')} optional dots single add={tr('Other colour')} options={COLOURS} tidy={colourText} value={raw.colour ? [raw.colour] : []} max={30} onChange={(c) => set('colour', c[0] ?? '')} />
+        </div> : <VariantFields value={picked} onChange={setPicked} />}
+
+        {!many && <><Field label={tr('Barcode')} optional htmlFor="p-barcode" error={errors.barcode} hint={tr('Scan or type the code on the pack. No code? Generate one.')}>
           <div className="flex flex-wrap gap-2">
             {input('barcode', { inputMode: 'numeric', className: 'tnum min-w-40 flex-1', onKeyDown: (e) => { if (e.key === 'Enter') document.getElementById('p-sku')?.focus(); } })}
             <Button className="h-10" onClick={() => setCamera((c) => !c)} aria-expanded={camera}><Camera size={16} aria-hidden />{camera ? tr('Stop') : tr('Camera')}</Button>
@@ -116,14 +131,14 @@ export function ProductDrawer({ product, barcode = '', categories, shop, onSave,
         {camera && <CameraScan onCode={(c) => { set('barcode', c); setCamera(false); }} />}
         <BarcodeImage code={raw.barcode.trim()} />
         {isRetailBarcode(raw.barcode.trim()) && <Button className="justify-self-start" disabled={busy} onClick={() => { if (product && !dirty) return onPrint(product); thenPrint.current = true; save(); }}>
-          <Tag size={16} aria-hidden />{product && !dirty ? tr('Print labels') : tr('Save and print labels')}</Button>}
+          <Tag size={16} aria-hidden />{product && !dirty ? tr('Print labels') : tr('Save and print labels')}</Button>}</>}
         <div className="grid grid-cols-2 items-start gap-4">
-          <Field label={tr('SKU / item code')} optional htmlFor="p-sku" error={errors.sku}>{input('sku')}</Field>
+          {!many && <Field label={tr('SKU / item code')} optional htmlFor="p-sku" error={errors.sku}>{input('sku')}</Field>}
           <Field label={tr('HSN code')} optional htmlFor="p-hsn" error={errors.hsn}>{input('hsn', { inputMode: 'numeric' })}</Field>
         </div>
 
         <div className="grid grid-cols-2 items-start gap-4 border-t border-line pt-4">
-          <Field label={tr('Purchase price (₹)')} optional={!!product || !parseQty(raw.stock)} htmlFor="p-purchase" error={errors.purchase} hint={shop.gstRegistered ? tr('Without GST you can claim back') : tr('The full amount you pay')}>{input('purchase', number)}</Field>
+          <Field label={tr('Purchase price (₹)')} optional={!!product || !(many ? list.some((v) => parseQty(picked.stock[stockKey(v.size, v.colour)] ?? '')) : parseQty(raw.stock))} htmlFor="p-purchase" error={errors.purchase} hint={shop.gstRegistered ? tr('Without GST you can claim back') : tr('The full amount you pay')}>{input('purchase', number)}</Field>
           <Field label={tr('Selling price (₹)')} htmlFor="p-price" error={errors.price} hint={!shop.gstRegistered ? undefined : shop.pricesIncludeGst ? tr('Includes GST') : tr('GST is added on the bill')}>{input('price', number)}</Field>
           <Field label={tr('MRP (₹)')} optional htmlFor="p-mrp" error={errors.mrp} hint={tr('Always includes GST')}>{input('mrp', number)}</Field>
           <Field label={tr('GST rate')} htmlFor="p-gst" error={errors.gst}>
@@ -133,8 +148,10 @@ export function ProductDrawer({ product, barcode = '', categories, shop, onSave,
         <div aria-live="polite" className="grid gap-2" data-testid="margin"><MarginPreview price={price} gst={gst} cost={cost} average={avg4 > 0} shop={shop} />
           {!!mrp && pays !== null && pays > mrp && <Alert tone="warn">{tr(`The customer pays ${rupees(pays)}, which is more than the MRP.`)}</Alert>}</div>
 
+        {many && <div className="grid gap-3 border-t border-line pt-4"><VariantStock value={picked} onChange={setPicked} error={errors.stock} />
+          <Button className="justify-self-start" disabled={busy} onClick={() => { thenPrint.current = true; save(); }}><Tag size={16} aria-hidden />{tr('Save and print labels')}</Button></div>}
         <div className="grid grid-cols-2 items-start gap-4 border-t border-line pt-4">
-          <Field label={product ? tr('Stock in hand') : tr('Opening stock')} optional={!product} htmlFor="p-stock" error={errors.stock} hint={product ? tr('Changes only through purchases, sales and stock adjustments') : undefined}>{input('stock', { ...number, disabled: !!product })}</Field>
+          {!many && <Field label={product ? tr('Stock in hand') : tr('Opening stock')} optional={!product} htmlFor="p-stock" error={errors.stock} hint={product ? tr('Changes only through purchases, sales and stock adjustments') : undefined}>{input('stock', { ...number, disabled: !!product })}</Field>}
           <Field label={tr('Low-stock alert at')} htmlFor="p-low" error={errors.low}>{input('low', number)}</Field>
         </div>
         <label className="flex min-h-10 items-center gap-2.5"><input type="checkbox" className="size-4 accent-brand-500" checked={active} onChange={(e) => { setActive(e.target.checked); setAsk(null); }} />{tr('Active')} <span className="text-sm text-ink-2">{tr('(can be sold and bought)')}</span></label>

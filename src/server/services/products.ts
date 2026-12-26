@@ -6,7 +6,7 @@ import { can, type PermissionSubject } from '@/server/auth/permissions';
 import { cost4Of, dbMoney, dbQty, dbRate, milliOf, paiseOf, rateOf } from '@/lib/money';
 import type { Sheet } from '@/lib/xlsx';
 import { checkImport, productSheet, type ImportResult } from '@/app/(app)/products/_lib/csv';
-import { barcodeKey, checkProduct, nextInStoreBarcode, type Filter, type ProductValues, type ProductView, type RawProduct, type ShopSettings } from '@/app/(app)/products/_lib/rules';
+import { barcodeKey, checkProduct, colourText, nextInStoreBarcode, sizeText, type Filter, type ProductValues, type ProductView, type RawProduct, type ShopSettings } from '@/app/(app)/products/_lib/rules';
 import { audit, inTx, type Actor } from './core';
 import { postJournal } from './ledger';
 import { imageVersion, WITH_IMAGE } from './product-image';
@@ -18,7 +18,7 @@ type Row = Prisma.ProductGetPayload<{ include: typeof INCLUDE }>;
 
 /** Cost is added only for people who may see it (D-028, T27). */
 const view = (p: Row, withCost: boolean): ProductView => ({
-  id: p.id, name: p.name, category: p.category?.name ?? '', unit: p.unit, barcode: p.barcode ?? '', sku: p.sku ?? '', hsn: p.hsn ?? '', gst: rateOf(p.gstRate),
+  id: p.id, name: p.name, size: p.size ?? '', colour: p.colour ?? '', category: p.category?.name ?? '', unit: p.unit, barcode: p.barcode ?? '', sku: p.sku ?? '', hsn: p.hsn ?? '', gst: rateOf(p.gstRate),
   price: paiseOf(p.salePrice), mrp: p.mrp === null ? null : paiseOf(p.mrp), stock: milliOf(p.stockQty), low: milliOf(p.lowStockLevel), active: p.active, hasHistory: p.movements.length > 0, image: imageVersion(p),
   ...(withCost && { cost: { purchase: paiseOf(p.purchasePrice), avg4: cost4Of(p.avgCost) } }),
 });
@@ -114,7 +114,7 @@ async function categoryId(tx: Tx, actor: Actor, name: string): Promise<string | 
   return made.id;
 }
 const columns = (v: ProductValues) => ({
-  name: v.name, unit: v.unit, barcode: v.barcode || null, sku: v.sku || null, hsn: v.hsn || null, gstRate: dbRate(v.gst),
+  name: v.name, size: v.size || null, colour: v.colour || null, unit: v.unit, barcode: v.barcode || null, sku: v.sku || null, hsn: v.hsn || null, gstRate: dbRate(v.gst),
   salePrice: dbMoney(v.price), mrp: v.mrp === null ? null : dbMoney(v.mrp), purchasePrice: dbMoney(v.purchase), lowStockLevel: dbQty(v.low),
 });
 
@@ -123,16 +123,32 @@ const openingEntries = (value: number) => stockDiffPostings(0, value);
 
 /** `id` is made by the form, so sending the same form twice adds one product. */
 export async function createProduct(db: Db, actor: Actor, input: { id: string; raw: RawProduct; active: boolean }): Promise<ProductView> {
+  await inTx(db, async (tx) => { await lockCatalog(tx, actor.businessId); await addOne(tx, actor, input); });
+  return (await productsById(db, actor, [input.id]))[0]!;
+}
+async function addOne(tx: Tx, actor: Actor, input: { id: string; raw: RawProduct; active: boolean; pictureFromId?: string }) {
+  if (await tx.product.findFirst({ where: { id: input.id, businessId: actor.businessId }, select: { id: true } })) return;
+  const v = check(input.raw, await clashes(tx, actor.businessId, input.raw, input.id)), date = new Date();
+  await tx.product.create({ data: { id: input.id, businessId: actor.businessId, categoryId: await categoryId(tx, actor, v.category), active: input.active, pictureFromId: input.pictureFromId, ...columns(v) } });
+  const entries = openingEntries(await openStock(tx, actor.businessId, [{ id: input.id, ...v }], date));
+  await postJournal(tx, { businessId: actor.businessId, date, source: 'OPENING_STOCK', sourceId: input.id, entries });
+  await audit(tx, actor, 'product.create', 'Product', input.id, { after: { ...columns(v), category: v.category, active: input.active, openingStock: dbQty(v.stock) } });
+}
+
+export interface Variant { id: string; size: string; colour: string; stock: string }
+/** One product for each size and colour, all or none, each with its own new barcode (D-054). They show the picture of the first one. */
+export async function createVariants(db: Db, actor: Actor, input: { raw: RawProduct; active: boolean; variants: Variant[] }): Promise<ProductView[]> {
+  const { raw, active, variants } = input, names = variants.map((v) => `${colourText(v.colour)}|${sizeText(v.size)}`);
+  if (new Set(names).size !== names.length) throw new AppError('VALIDATION', 'The same size and colour is there twice.');
   await inTx(db, async (tx) => {
     await lockCatalog(tx, actor.businessId);
-    if (await tx.product.findFirst({ where: { id: input.id, businessId: actor.businessId }, select: { id: true } })) return;
-    const v = check(input.raw, await clashes(tx, actor.businessId, input.raw, input.id)), date = new Date();
-    await tx.product.create({ data: { id: input.id, businessId: actor.businessId, categoryId: await categoryId(tx, actor, v.category), active: input.active, ...columns(v) } });
-    const entries = openingEntries(await openStock(tx, actor.businessId, [{ id: input.id, ...v }], date));
-    await postJournal(tx, { businessId: actor.businessId, date, source: 'OPENING_STOCK', sourceId: input.id, entries });
-    await audit(tx, actor, 'product.create', 'Product', input.id, { after: { ...columns(v), category: v.category, active: input.active, openingStock: dbQty(v.stock) } });
+    const used = await inStoreCodes(tx, actor.businessId);
+    for (const { id, ...own } of variants) {
+      const barcode = nextInStoreBarcode(used); used.push(barcode);
+      await addOne(tx, actor, { id, active, raw: { ...raw, ...own, sku: '', barcode }, pictureFromId: id === variants[0]!.id ? undefined : variants[0]!.id });
+    }
   });
-  return (await productsById(db, actor, [input.id]))[0]!;
+  return productsById(db, actor, variants.map((v) => v.id));
 }
 
 const PRICES = ['salePrice', 'mrp', 'purchasePrice'];
@@ -175,9 +191,10 @@ export async function saveCategory(db: Db, actor: Actor, input: { id?: string; n
 }
 
 /** Next free in-store EAN-13 (BAR-03). It belongs to the product once that is saved; a clash is refused then. */
-export async function issueBarcode(db: Db, businessId: string): Promise<string> {
+export const issueBarcode = async (db: Db, businessId: string): Promise<string> => nextInStoreBarcode(await inStoreCodes(db, businessId));
+async function inStoreCodes(db: Db | Tx, businessId: string) {
   const used = await db.product.findMany({ where: { businessId, barcode: { startsWith: '2' } }, select: { barcode: true } });
-  return nextInStoreBarcode(used.map((p) => p.barcode!).filter((c) => c.length === 13));
+  return used.map((p) => p.barcode!).filter((c) => c.length === 13);
 }
 
 // ── CSV ────────────────────────────────────────────────────────

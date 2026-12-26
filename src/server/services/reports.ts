@@ -260,6 +260,12 @@ const saleBills = async (a: Ask, userId?: string) => only([await list(a.db, { fr
 const MODES = sql`(VALUES ('CASH', 'Cash', 1), ('UPI', 'UPI', 2), ('CARD', 'Card', 3), ('BANK', 'Bank', 4), ('LATER', 'Pay later (credit)', 5)) AS m(code, name, n)`;
 const productSales = (a: Ask) => sql`(SELECT p.id, p.name, l.unit, SUM(l.qty) AS qty, SUM(l.taxable) AS net, SUM(l.cgst + l.sgst + l.igst) AS gst, SUM(l.total) AS total, SUM(l.cost) AS cost, SUM(l.taxable - l.cost) AS profit, bool_or(l.missing) AS missing
   FROM ${saleLines(a.b, a.range)} l JOIN "Product" p ON p.id = l."productId" GROUP BY p.id, p.name, l.unit)`;
+/** What sold most by size or by colour, as the products are marked today (D-054). */
+async function salesBy(a: Ask, what: 'size' | 'colour') {
+  const none = what === 'size' ? 'No size' : 'No colour';
+  return only([await list(a.db, { page: a.page, order: 'none, qty DESC, name, unit', cols: [text('name', what === 'size' ? 'Size' : 'Colour'), qtyCol, text('unit', 'Unit'), money('net', 'Without GST'), money('total', 'With GST', { wide: true })],
+    from: sql`(SELECT COALESCE(p.${raw(what)}, ${none}) AS name, p.${raw(what)} IS NULL AS none, l.unit, SUM(l.qty) AS qty, SUM(l.taxable) AS net, SUM(l.total) AS total FROM ${saleLines(a.b, a.range)} l JOIN "Product" p ON p.id = l."productId" GROUP BY p.${raw(what)}, l.unit)` })], ['Less returns. Before the bill’s round-off.']);
+}
 /** M10: the list's total, then stock loss, so it ends on the same gross profit as Profit and loss. */
 async function profitList(a: Ask, t: Omit<Parameters<typeof list>[1], 'page' | 'total'>, notes: string[]) {
   const [table, p] = await Promise.all([list(a.db, { ...t, page: a.page, total: 'Gross profit on sales' }), profitAndLoss(a.db, a.b, a.range)]);
@@ -281,6 +287,8 @@ export const REPORTS = define({
   sales: { title: 'Sales, bill by bill', group: 'Sales', what: 'Every bill and return with GST and what is still due', action: 'report.all', period: 'range', run: (a) => saleBills(a) },
   'sales-products': { title: 'Sales by product', group: 'Sales', what: 'Quantity and value sold of each product, less returns', action: 'report.all', period: 'range',
     run: async (a) => only([await list(a.db, { from: productSales(a), page: a.page, order: 'net DESC, name, id', cols: [text('name', 'Product'), qtyCol, text('unit', 'Unit'), money('net', 'Without GST'), money('gst', 'GST', { wide: true }), money('total', 'With GST', { wide: true })] })], ['Before the bill’s round-off.']) },
+  'sales-sizes': { title: 'Sales by size', group: 'Sales', what: 'Which sizes sell most', action: 'report.all', period: 'range', run: (a) => salesBy(a, 'size') },
+  'sales-colours': { title: 'Sales by colour', group: 'Sales', what: 'Which colours sell most', action: 'report.all', period: 'range', run: (a) => salesBy(a, 'colour') },
   'sales-modes': { title: 'Sales by payment mode', group: 'Sales', what: 'How customers paid: cash, UPI, card, bank or later', action: 'report.all', period: 'range', run: salesByMode },
   'sales-staff': { title: 'Sales by staff', group: 'Sales', what: 'Bills and returns recorded by each person', action: 'report.all', period: 'range',
     run: async (a) => only([await list(a.db, { page: a.page, order: 'net DESC, name', cols: [text('name', 'Name'), int('bills', 'Bills'), money('sales', 'Sales'), money('returns', 'Returns'), money('net', 'Sales less returns')],
@@ -343,12 +351,17 @@ export async function runReport(db: Db, user: Actor, id: ReportId, ask: { range:
   return report;
 }
 
+/** The sizes or colours with most pieces sold, for the charts. Products without one are left out. */
+async function bestOf(db: Db, b: string, r: Range, what: 'size' | 'colour') {
+  const rows = await db.$queryRaw<{ name: string; qty: Num; net: Num }[]>`SELECT p.${raw(what)} AS name, SUM(l.qty) AS qty, SUM(l.taxable) AS net FROM ${saleLines(b, r)} l JOIN "Product" p ON p.id = l."productId" WHERE p.${raw(what)} IS NOT NULL GROUP BY 1 HAVING SUM(l.qty) > 0 ORDER BY 2 DESC, 3 DESC, 1 LIMIT 8`;
+  return rows.map((x) => ({ name: x.name, qty: milliOf(x.qty), net: paiseOf(x.net) }));
+}
 /** The graphs on the reports page: sales over time, where the money went, best sellers and how customers paid. */
 export async function reportCharts(db: Db, user: Actor, r: Range) {
   if (!can(user, 'report.all') || !can(user, 'cost.view')) throw new AppError('NOT_ALLOWED', 'You do not have permission to see this report.');
   const b = user.businessId, by = addDays(r.from, 62) > r.to ? 'day' as const : 'month' as const;
-  const [profit, series, top, modes] = await Promise.all([profitAndLoss(db, b, r), salesByPeriod(db, b, r, by), topProducts(db, b, r, 6), runReport(db, user, 'sales-modes', { range: r })]);
-  return { profit, by, series, top, modes: modes.tables[0]!.rows.map((x) => ({ name: x.cells.name as string, value: x.cells.net as number })).filter((x) => x.value) };
+  const [sizes, colours, profit, series, top, modes] = await Promise.all([bestOf(db, b, r, 'size'), bestOf(db, b, r, 'colour'), profitAndLoss(db, b, r), salesByPeriod(db, b, r, by), topProducts(db, b, r, 6), runReport(db, user, 'sales-modes', { range: r })]);
+  return { sizes, colours, profit, by, series, top, modes: modes.tables[0]!.rows.map((x) => ({ name: x.cells.name as string, value: x.cells.net as number })).filter((x) => x.value) };
 }
 
 // ── Reports with more than one list ────────────────────────────

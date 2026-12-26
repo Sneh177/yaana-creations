@@ -6,8 +6,9 @@ import type { Actor } from '@/server/services/core';
 import { reconcile } from '@/server/services/catalog';
 import { toXlsx } from '@/lib/xlsx';
 import { readXlsx } from '../xlsx';
-import { createProduct, exportProducts, importProducts, issueBarcode, listCategories, listProducts, listStock, productByBarcode, saveCategory, stockSummary, updateProduct } from '@/server/services/products';
+import { createProduct, createVariants, exportProducts, importProducts, issueBarcode, listCategories, listProducts, listStock, productByBarcode, saveCategory, stockSummary, updateProduct } from '@/server/services/products';
 import { EMPTY, isRetailBarcode, type Filter, type RawProduct } from '@/app/(app)/products/_lib/rules';
+import { getProductImage, saveProductImage } from '@/server/services/product-image';
 import { makeBusiness, makeUser, testDb, wipe } from '../helpers';
 
 const db = testDb(); let b = '', admin: Actor, staff: Actor;
@@ -48,6 +49,32 @@ describe('adding a product', () => {
     expect(race.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
   });
   it('"_" in a category name matches only itself', async () => { await add({ category: 'TXshirt' }); await add({ name: 'B', category: 'T_shirt' }); expect((await listCategories(db, b)).length).toBe(2); });
+});
+
+describe('sizes and colours (D-054)', () => {
+  const v = (size: string, colour: string, stock = '') => ({ id: uuid(), size, colour, stock });
+  it('adds one product each, with its own stock, barcode and name, and one shared picture; sent twice adds nothing', async () => {
+    const variants = [v('m', 'black', '5'), v('L', 'Black', '2'), v('M', 'navy  BLUE')], input = { raw: raw({ name: 'Shirt', purchase: '100', category: 'Men' }), active: true, variants };
+    const made = await createVariants(db, admin, input);
+    expect(made.map((p) => [p.name, p.size, p.colour, p.stock])).toEqual([['Shirt, Black, M', 'M', 'Black', 5000], ['Shirt, Black, L', 'L', 'Black', 2000], ['Shirt, Navy blue, M', 'M', 'Navy blue', 0]]);
+    expect(new Set(made.map((p) => p.barcode)).size).toBe(3); expect(made.every((p) => isRetailBarcode(p.barcode))).toBe(true);
+    await createVariants(db, admin, input); expect(await db.product.count()).toBe(3); expect(await reconcile(db, b)).toEqual([]);
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    await saveProductImage(db, admin, made[0]!.id, png);
+    const now = (await listProducts(db, admin, ALL, 1, 50)).rows; expect(now.every((p) => p.image !== null)).toBe(true); expect(await db.productImage.count()).toBe(1);
+    expect((await getProductImage(db, b, made[1]!.id))?.mime).toBe('image/png'); expect(await getProductImage(db, uuid(), made[1]!.id)).toBeNull();
+    await saveProductImage(db, admin, made[1]!.id, null); expect(await getProductImage(db, b, made[1]!.id)).toBeNull(); expect(await getProductImage(db, b, made[2]!.id)).not.toBeNull();
+  });
+  it('all or none: a mistake in one saves nothing, and the same one twice is refused', async () => {
+    await expect(createVariants(db, admin, { raw: raw({ purchase: '10' }), active: true, variants: [v('M', '', '5'), v('L', '', 'x')] })).rejects.toMatchObject({ fieldErrors: { stock: expect.any(String) } });
+    await expect(createVariants(db, admin, { raw: raw(), active: true, variants: [v('M', ''), v(' m', '')] })).rejects.toMatchObject({ code: 'VALIDATION' });
+    expect(await db.product.count()).toBe(0);
+  });
+  it('an old product gets a size later, and the name follows a change', async () => {
+    const p = await add({ name: 'Jeans' });
+    expect((await updateProduct(db, admin, { id: p.id, raw: raw({ name: 'Jeans', size: '32' }), active: true }))).toMatchObject({ name: 'Jeans, 32', size: '32' });
+    expect((await updateProduct(db, admin, { id: p.id, raw: raw({ name: 'Jeans' }), active: true }))).toMatchObject({ name: 'Jeans', size: '' });
+  });
 });
 
 describe('changing a product', () => {
@@ -128,6 +155,6 @@ describe('CSV', () => {
   });
   it('exports what the filter shows', async () => {
     await add({ name: 'A', category: 'Men', purchase: '5', gst: '18' }); await add({ name: 'B' });
-    const r = await exportProducts(db, admin, { ...ALL, text: 'A' }); expect(r.count).toBe(1); expect(readXlsx(toXlsx(r.sheet)).at(-1)!.slice(0, 9)).toEqual(['A', 'Men', 'PCS', '', '', '', '18%', '5.00', '500.00']);
+    const r = await exportProducts(db, admin, { ...ALL, text: 'A' }); expect(r.count).toBe(1); expect(readXlsx(toXlsx(r.sheet)).at(-1)!.slice(0, 11)).toEqual(['A', '', '', 'Men', 'PCS', '', '', '', '18%', '5.00', '500.00']);
   });
 });

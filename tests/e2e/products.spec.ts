@@ -328,3 +328,26 @@ test('@phone products, drawer and stock fit a phone without sideways scrolling',
   await page.goto(`/stock?q=${RUN}`);
   expect(await fits()).toBe(true);
 });
+
+for (const phone of ['', ' @phone']) test(`Sizes and colours: one form adds each with its own stock and barcode, ready for labels${phone}`, async ({ page }) => {
+  await open(page, 'admin', '/products');
+  await page.getByRole('button', { name: 'Add product' }).click();
+  const d = drawer(page), name = n(phone ? 'Phone shirt' : 'Shirt');
+  await d.getByLabel('Product name').fill(name);
+  await d.getByLabel('Size type').selectOption('clothes');
+  for (const s of ['L', 'M', 'Black']) await d.getByRole('button', { name: s, exact: true }).click();
+  await d.getByLabel('Other colour').fill('navy blue'); await d.getByLabel('Other colour').press('Enter');
+  await expect(d.getByRole('button', { name: 'Navy blue', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(d.getByText('This adds 4 products')).toBeVisible();
+  await d.getByLabel('Selling price (₹)').fill('500'); await d.getByLabel('Purchase price (₹)').fill('300');
+  await d.getByLabel('Stock of Black, M', { exact: true }).fill('2'); await d.getByLabel('Stock of Navy blue, L', { exact: true }).fill('3');
+  expect(await d.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await d.getByRole('button', { name: 'Save and print labels' }).click();
+  await expect(page.getByLabel(`Labels for ${name}, Black, M`)).toHaveValue('2');
+  await expect(page.getByLabel(`Labels for ${name}, Navy blue, L`)).toHaveValue('3');
+  await drawer(page).getByRole('button', { name: 'Close' }).last().click(); // the colour of one of them is changed: one at most
+  await page.getByRole('button', { name: `Edit ${name}, Black, M` }).click();
+  await expect(d.getByRole('button', { name: 'Black', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await d.getByRole('button', { name: 'Maroon', exact: true }).click(); await expect(d.getByRole('button', { name: 'Black', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await d.getByRole('button', { name: 'Save product' }).click(); await expect(row(page, `${name}, Maroon, M`)).toBeVisible();
+});

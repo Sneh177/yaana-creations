@@ -6,7 +6,7 @@ import type { Sheet } from '@/lib/xlsx';
 import { checkProduct, EMPTY, type Field, type ProductValues, type ProductView, type RawProduct } from './rules';
 
 const HEADERS: [Field, string][] = [
-  ['name', 'Name'], ['category', 'Category'], ['unit', 'Unit'], ['barcode', 'Barcode'], ['sku', 'SKU'], ['hsn', 'HSN'], ['gst', 'GST %'],
+  ['name', 'Name'], ['size', 'Size'], ['colour', 'Colour'], ['category', 'Category'], ['unit', 'Unit'], ['barcode', 'Barcode'], ['sku', 'SKU'], ['hsn', 'HSN'], ['gst', 'GST %'],
   ['purchase', 'Purchase price'], ['price', 'Selling price'], ['mrp', 'MRP'], ['stock', 'Opening stock'], ['low', 'Low-stock level'],
 ];
 export const MAX_ROWS = 2000; // one import is one database transaction
@@ -37,7 +37,7 @@ export const productSheet = (list: ProductView[], shop: string): Sheet => ({
   shop, title: 'Products', period: `As of ${fmtDate(new Date())}`,
   tables: [{
     cols: [...HEADERS.map(([key, label]) => ({ key, label: key === 'stock' ? 'Stock in hand' : key === 'gst' ? 'GST' : label, kind: NUMBERS[key] ?? 'text' as const })), { key: 'active', label: 'Active', kind: 'text' }],
-    rows: list.map((p) => ({ cells: { name: p.name, category: p.category, unit: p.unit, barcode: p.barcode, sku: p.sku, hsn: p.hsn, gst: percent(p.gst), purchase: p.cost?.purchase || null, price: p.price, mrp: p.mrp, stock: p.stock, low: p.low, active: p.active ? 'Yes' : 'No' } })), foot: [],
+    rows: list.map((p) => ({ cells: { name: p.name, size: p.size, colour: p.colour, category: p.category, unit: p.unit, barcode: p.barcode, sku: p.sku, hsn: p.hsn, gst: percent(p.gst), purchase: p.cost?.purchase || null, price: p.price, mrp: p.mrp, stock: p.stock, low: p.low, active: p.active ? 'Yes' : 'No' } })), foot: [],
   }],
 });
 

@@ -92,7 +92,7 @@ test('F1 opens Billing, and the sidebar folds to icons there', async ({ page }) 
   await page.waitForLoadState('networkidle'); // shortcut listener attaches once the page is interactive
   await page.keyboard.press('F1');
   await expect(page).toHaveURL(/\/pos$/);
-  await expect(page.getByRole('img', { name: 'Yaana Creations' })).toHaveCount(0); // full logo replaced by the symbol
+  await expect(page.getByRole('img', { name: 'Yana Creations' })).toHaveCount(0); // full logo replaced by the symbol
 });
 
 test('health check is public and does not touch the database (H4)', async ({ request }) => {
