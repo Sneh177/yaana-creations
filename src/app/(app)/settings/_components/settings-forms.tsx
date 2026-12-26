@@ -51,7 +51,7 @@ function Logo({ has }: { has: boolean }) {
   return <Panel title={tr('Logo')}><div className="grid justify-items-start gap-3 p-4">
     {message && <Alert tone="err">{message}</Alert>}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    {has ? <img src={`/settings/logo?v=${version}`} alt={tr('Shop logo')} className="max-h-24 max-w-60 rounded-md border border-line p-2" /> : <p className="text-ink-2">{tr('No logo yet.')}</p>}
+    {has ? <img src={`/settings/logo?v=${version}`} alt={tr('Shop logo')} className="h-auto w-auto max-h-24 max-w-60 rounded-md border border-line object-contain p-2" /> : <p className="text-ink-2">{tr('No logo yet.')}</p>}
     <div className="flex flex-wrap gap-2">
       <label className={buttonClass('secondary', 'md', 'cursor-pointer focus-within:outline-2 focus-within:outline-brand-500')}>{has ? tr('Change logo') : tr('Choose a logo')}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={pick} className="sr-only" /></label>
       {has && <Button disabled={busy} onClick={() => send({ method: 'DELETE' }, 'Logo removed')}>{tr('Remove')}</Button>}

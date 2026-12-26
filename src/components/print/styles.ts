@@ -12,7 +12,7 @@ const common = `
 .pd .void{border:.6mm solid #000;font-weight:700;letter-spacing:1mm;text-align:center}
 .pd .row{display:flex;justify-content:space-between;gap:2mm}.pd .row>:last-child{text-align:right;white-space:nowrap}.pd .big{font-weight:700}
 .pd .row>:first-child{overflow-wrap:normal}.pd .row.words>:last-child{white-space:normal}.pd .taxes .n{padding-left:1mm!important}
-.pd .logo{border-radius:4mm}.pd .caps{text-transform:uppercase;letter-spacing:.08em}
+.pd .logo{border-radius:4mm;width:auto;height:auto;object-fit:contain}.pd .caps{text-transform:uppercase;letter-spacing:.08em}
 .pd .stamp{width:max-content;transform:rotate(-7deg);border:.7mm solid #C62828;border-radius:1.5mm;outline:.25mm solid #C62828;outline-offset:.5mm;color:#C62828;font-weight:700;letter-spacing:.14em;line-height:1.2;padding:.6mm 3mm .6mm 3.6mm}
 .pd .thanks{text-align:center}.pd .thanks svg{width:5mm;height:5mm;display:block;margin:0 auto 1mm}.pd .thanks .big{letter-spacing:.12em;line-height:1.2}
 .pd tr,.pd .keep{break-inside:avoid}.pd thead{display:table-header-group}

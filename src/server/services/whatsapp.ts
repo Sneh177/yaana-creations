@@ -1,14 +1,23 @@
 import 'server-only';
-import { existsSync, rmSync } from 'node:fs';
-import path from 'node:path';
-import type { WASocket } from '@whiskeysockets/baileys';
+import makeWASocket, {
+  Browsers,
+  BufferJSON,
+  DisconnectReason,
+  fetchLatestBaileysVersion,
+  initAuthCreds,
+  makeCacheableSignalKeyStore,
+  type AuthenticationCreds,
+  type AuthenticationState,
+  type SignalDataTypeMap,
+  type WASocket,
+} from '@whiskeysockets/baileys';
 import { toBuffer } from 'bwip-js/node';
 import { invoicePdf } from '@/components/print/invoice-pdf';
 import { shareText, waNumber } from '@/components/print/whatsapp';
 import type { Db } from '@/server/db';
+import type { Actor } from './core';
 import { printableInvoice } from './print';
 import { shareInvoice } from './share';
-import type { Actor } from './core';
 
 export type WaStatus = 'disconnected' | 'connecting' | 'qr' | 'connected';
 
@@ -34,9 +43,6 @@ interface WaSession {
 
 const MIN_SEND_GAP_MS = 2500;
 
-/** Off on hosting without a disk (Render Free): the phone link would be lost at every restart. The till then opens WhatsApp with the message ready. */
-export const autoSendAllowed = () => process.env.WA_AUTO_SEND !== 'off';
-
 // Minimal pino-compatible silent logger so Baileys needs no extra logging package.
 const SILENT_LOGGER = {
   level: 'silent',
@@ -52,18 +58,71 @@ const SILENT_LOGGER = {
 const g = globalThis as typeof globalThis & { __yaanaWa?: Map<string, WaSession> };
 const sessions = g.__yaanaWa ?? (g.__yaanaWa = new Map<string, WaSession>());
 
-function authDir(businessId: string) {
-  return path.join(process.cwd(), '.wa-auth', businessId.replace(/[^\w-]/g, '_'));
-}
-
-function hasSavedCreds(businessId: string) {
-  return existsSync(path.join(authDir(businessId), 'creds.json'));
-}
-
-function clearSavedCreds(businessId: string) {
+async function hasSavedCreds(db: Db, businessId: string): Promise<boolean> {
+  if (!db?.baileysAuth) return false;
   try {
-    rmSync(authDir(businessId), { recursive: true, force: true });
+    const row = await db.baileysAuth.findUnique({ where: { businessId_key: { businessId, key: 'creds' } }, select: { key: true } });
+    return row !== null;
+  } catch {
+    return false;
+  }
+}
+
+async function clearSavedCreds(db: Db, businessId: string) {
+  if (!db?.baileysAuth) return;
+  try {
+    await db.baileysAuth.deleteMany({ where: { businessId } });
   } catch { /* ignore cleanup errors */ }
+}
+
+async function useDbAuthState(db: Db, businessId: string): Promise<{ state: AuthenticationState; saveCreds: () => Promise<void> }> {
+  const read = async (key: string) => {
+    const row = await db.baileysAuth.findUnique({ where: { businessId_key: { businessId, key } }, select: { data: true } });
+    return row ? JSON.parse(row.data, BufferJSON.reviver) : null;
+  };
+  const write = async (key: string, value: unknown) => {
+    const data = JSON.stringify(value, BufferJSON.replacer);
+    await db.baileysAuth.upsert({
+      where: { businessId_key: { businessId, key } },
+      update: { data },
+      create: { businessId, key, data },
+    });
+  };
+  const remove = async (key: string) => {
+    await db.baileysAuth.deleteMany({ where: { businessId, key } });
+  };
+
+  const creds: AuthenticationCreds = (await read('creds')) ?? initAuthCreds();
+  const state: AuthenticationState = {
+    creds,
+    keys: makeCacheableSignalKeyStore({
+      get: async <T extends keyof SignalDataTypeMap>(type: T, ids: string[]) => {
+        const out: { [id: string]: SignalDataTypeMap[T] } = {};
+        if (!ids.length) return out;
+        const keys = ids.map((id) => `${type}-${id}`);
+        const rows = await db.baileysAuth.findMany({ where: { businessId, key: { in: keys } }, select: { key: true, data: true } });
+        const prefixLen = `${type}-`.length;
+        for (const r of rows) {
+          const id = r.key.slice(prefixLen);
+          out[id] = JSON.parse(r.data, BufferJSON.reviver);
+        }
+        return out;
+      },
+      set: async (data) => {
+        const ops: Promise<unknown>[] = [];
+        for (const [category, entries] of Object.entries(data)) {
+          if (!entries) continue;
+          for (const [id, val] of Object.entries(entries)) {
+            const key = `${category}-${id}`;
+            ops.push(val ? write(key, val) : remove(key));
+          }
+        }
+        await Promise.all(ops);
+      },
+    }, SILENT_LOGGER as never),
+  };
+
+  return { state, saveCreds: () => write('creds', state.creds) };
 }
 
 function getSession(businessId: string): WaSession {
@@ -86,7 +145,9 @@ function viewOf(s: WaSession): WaStateView {
   return { status: s.status, qrDataUrl: s.qrDataUrl, phone: s.phone, lastError: s.lastError };
 }
 
-export async function connectWhatsapp(businessId: string): Promise<WaStateView> {
+export const autoSendAllowed = () => process.env.WA_AUTO_SEND !== 'off';
+
+export async function connectWhatsapp(db: Db, businessId: string): Promise<WaStateView> {
   const s = getSession(businessId);
   if (!autoSendAllowed()) return viewOf(s);
   if (s.status === 'connected' && s.sock) return viewOf(s);
@@ -106,8 +167,7 @@ export async function connectWhatsapp(businessId: string): Promise<WaStateView> 
 
   s.connecting = (async () => {
     try {
-      const { default: makeWASocket, Browsers, DisconnectReason, fetchLatestBaileysVersion, useMultiFileAuthState } = await import('@whiskeysockets/baileys'); // only when used: it is large
-      const { state, saveCreds } = await useMultiFileAuthState(authDir(businessId));
+      const { state, saveCreds } = await useDbAuthState(db, businessId);
       let version: [number, number, number] | undefined;
       try {
         version = (await fetchLatestBaileysVersion()).version;
@@ -157,16 +217,16 @@ export async function connectWhatsapp(businessId: string): Promise<WaStateView> 
           const loggedOut = code === DisconnectReason.loggedOut || code === 401;
 
           if (loggedOut || s.manualClose) {
-            if (loggedOut) clearSavedCreds(businessId);
+            if (loggedOut) await clearSavedCreds(db, businessId);
             s.status = 'disconnected';
             s.phone = null;
             s.lastError = loggedOut && !s.manualClose ? 'WhatsApp was logged out from your phone. Scan the QR code again.' : null;
           } else {
             s.status = 'connecting';
-            if (hasSavedCreds(businessId) && !s.reconnectTimer) {
+            if ((await hasSavedCreds(db, businessId)) && !s.reconnectTimer) {
               s.reconnectTimer = setTimeout(() => {
                 s.reconnectTimer = null;
-                void connectWhatsapp(businessId);
+                void connectWhatsapp(db, businessId);
               }, 3000);
             } else {
               s.status = 'disconnected';
@@ -186,23 +246,27 @@ export async function connectWhatsapp(businessId: string): Promise<WaStateView> 
   return viewOf(s);
 }
 
-export async function getWhatsappStatus(businessId: string): Promise<WaStateView> {
+export async function getWhatsappStatus(db: Db, businessId: string): Promise<WaStateView> {
   const s = getSession(businessId);
-  if (s.status === 'disconnected' && !s.manualClose && hasSavedCreds(businessId)) {
-    void connectWhatsapp(businessId);
+  if (!autoSendAllowed()) return viewOf(s);
+  if (s.status === 'disconnected' && !s.manualClose && (await hasSavedCreds(db, businessId))) {
+    void connectWhatsapp(db, businessId);
   }
   return viewOf(s);
 }
 
-export function isWhatsappConnected(businessId: string): boolean {
+export function isWhatsappConnected(db: Db, businessId: string): boolean {
   const s = getSession(businessId);
-  if (s.status === 'disconnected' && !s.manualClose && hasSavedCreds(businessId)) {
-    void connectWhatsapp(businessId);
+  if (!autoSendAllowed()) return false;
+  if (s.status === 'disconnected' && !s.manualClose) {
+    void hasSavedCreds(db, businessId).then((has) => {
+      if (has && s.status === 'disconnected' && !s.manualClose) void connectWhatsapp(db, businessId);
+    });
   }
   return s.status === 'connected' && s.sock !== null;
 }
 
-export async function disconnectWhatsapp(businessId: string): Promise<WaStateView> {
+export async function disconnectWhatsapp(db: Db, businessId: string): Promise<WaStateView> {
   const s = getSession(businessId);
   s.manualClose = true;
   if (s.reconnectTimer) {
@@ -215,7 +279,7 @@ export async function disconnectWhatsapp(businessId: string): Promise<WaStateVie
     try { await sock.logout(); } catch { /* ignore */ }
     try { sock.end(undefined); } catch { /* ignore */ }
   }
-  clearSavedCreds(businessId);
+  await clearSavedCreds(db, businessId);
   s.status = 'disconnected';
   s.qrDataUrl = null;
   s.phone = null;
@@ -237,6 +301,17 @@ function isLocalOrigin(origin: string) {
   return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
 }
 
+function logoBufferOf(dataUrl: string | null): Buffer | null {
+  if (!dataUrl) return null;
+  const idx = dataUrl.indexOf(';base64,');
+  if (idx === -1) return null;
+  try {
+    return Buffer.from(dataUrl.slice(idx + 8), 'base64');
+  } catch {
+    return null;
+  }
+}
+
 export async function sendBillViaWhatsapp(
   db: Db,
   actor: Actor,
@@ -246,10 +321,11 @@ export async function sendBillViaWhatsapp(
 ): Promise<{ sent: boolean; reason?: string }> {
   const number = waNumber(phone);
   if (!number) return { sent: false, reason: 'INVALID_PHONE' };
+  if (!autoSendAllowed()) return { sent: false, reason: 'NOT_CONNECTED' };
 
   const s = getSession(actor.businessId);
-  if (s.status === 'disconnected' && !s.manualClose && hasSavedCreds(actor.businessId)) {
-    await connectWhatsapp(actor.businessId);
+  if (s.status === 'disconnected' && !s.manualClose && (await hasSavedCreds(db, actor.businessId))) {
+    await connectWhatsapp(db, actor.businessId);
   }
   if (s.status === 'connecting') {
     await waitForConnection(s, 4000);
@@ -282,7 +358,14 @@ export async function sendBillViaWhatsapp(
       return;
     }
     try {
-      await sock.sendMessage(jid, { document: pdf, mimetype: 'application/pdf', fileName, caption });
+      const logo = logoBufferOf(doc.shop.logo);
+      if (logo) {
+        await sock.sendMessage(jid, { image: logo, caption });
+        await new Promise((r) => setTimeout(r, 800));
+        await sock.sendMessage(jid, { document: pdf, mimetype: 'application/pdf', fileName });
+      } else {
+        await sock.sendMessage(jid, { document: pdf, mimetype: 'application/pdf', fileName, caption });
+      }
       s.lastSentAt = Date.now();
       result = { sent: true };
     } catch {

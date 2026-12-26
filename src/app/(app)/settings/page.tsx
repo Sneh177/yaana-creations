@@ -24,7 +24,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         {tab === 'billing' && <><BillingForm s={s} pricesLocked={await hasProducts(db, user.businessId)} /><SeriesPanel {...await getSeries(db, user.businessId)} /></>}
         {tab === 'printing' && <PrintingForm s={s} layouts={LABEL_LAYOUTS} />}
         {tab === 'accounts' && <AccountsPanel accounts={await listAccounts(db, user.businessId)} />}
-        {tab === 'other' && <>{autoSendAllowed() && <WhatsappPanel initial={await getWhatsappStatus(user.businessId)} />}<OtherForm s={s} /></>}
+        {tab === 'other' && <>{autoSendAllowed() && <WhatsappPanel initial={await getWhatsappStatus(db, user.businessId)} />}<OtherForm s={s} /></>}
       </div>
     </div>
   );

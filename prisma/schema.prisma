@@ -782,3 +782,14 @@ model AuditLog {
   @@index([businessId, at])
   @@index([entityType, entityId])
 }
+
+// ─────────────────────────── WhatsApp ───────────────────────────
+
+model BaileysAuth {
+  businessId String   @db.Uuid
+  key        String
+  data       String
+  updatedAt  DateTime @updatedAt
+
+  @@id([businessId, key])
+}

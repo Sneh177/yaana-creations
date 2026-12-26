@@ -12,15 +12,15 @@ const sendSchema = z.object({
 });
 
 export async function waStatus() {
-  return runAction('settings.manage', emptySchema, {}, async ({ user }) => getWhatsappStatus(user.businessId));
+  return runAction('settings.manage', emptySchema, {}, async ({ db, user }) => getWhatsappStatus(db, user.businessId));
 }
 
 export async function waConnect() {
-  return runAction('settings.manage', emptySchema, {}, async ({ user }) => connectWhatsapp(user.businessId));
+  return runAction('settings.manage', emptySchema, {}, async ({ db, user }) => connectWhatsapp(db, user.businessId));
 }
 
 export async function waDisconnect() {
-  return runAction('settings.manage', emptySchema, {}, async ({ user }) => disconnectWhatsapp(user.businessId));
+  return runAction('settings.manage', emptySchema, {}, async ({ db, user }) => disconnectWhatsapp(db, user.businessId));
 }
 
 export async function waSendBill(input: { invoiceId: string; phone: string; origin: string }) {
